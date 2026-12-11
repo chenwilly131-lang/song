@@ -70,8 +70,9 @@
           </div>
         </div>
         <div>
-          <div class="flex items-center gap-2">
+          <div class="flex items-center gap-1.5 sm:gap-2">
             <span class="font-bold text-base sm:text-lg tracking-tight text-white">瘋到這裡詹</span>
+            <span class="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/35">v3.2</span>
             <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">跨世代猜歌派對</span>
           </div>
           <p class="text-[11px] text-slate-400 hidden xs:block">1960s–2026 單一混合大題庫 · 共 <span id="nav-song-count">2588</span> 首</p>
@@ -180,6 +181,21 @@
                 </button>
               </div>
 
+              <!-- Chorus-Only Toggle: Jump Straight to Chorus Hook -->
+              <div class="flex items-center justify-between gap-3 pb-3 border-b border-slate-800/80">
+                <div>
+                  <div class="text-xs sm:text-sm font-semibold text-white flex items-center gap-1.5">
+                    <span>🎤 只播副歌（直切高潮精華）</span>
+                    <span class="px-1.5 py-0.5 text-[10px] rounded bg-amber-500/20 text-amber-300">副歌模式</span>
+                  </div>
+                  <p id="quick-chorus-desc" class="text-[11px] text-slate-400 mt-0.5">目前：從預覽前段起播（含前奏／鋪陳段）</p>
+                </div>
+                <button type="button" id="quick-chorus-switch" onclick="toggleChorusOnlyGlobal()" role="switch" aria-checked="false"
+                  class="relative inline-flex h-7 w-12 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out bg-slate-700 focus:outline-none">
+                  <span id="quick-chorus-knob" class="pointer-events-none inline-block h-6 w-6 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out translate-x-0"></span>
+                </button>
+              </div>
+
               <!-- Question Quota Mode & Per-Language Counts -->
               <div class="space-y-2.5 pb-3 border-b border-slate-800/80">
                 <div class="flex flex-wrap items-center justify-between gap-2">
@@ -217,6 +233,65 @@
                     <button type="button" onclick="setQuickRounds(10)" data-rounds="10" class="q-round-btn px-2.5 py-1 rounded-lg text-xs font-semibold border transition">10 題</button>
                     <button type="button" onclick="setQuickRounds(15)" data-rounds="15" class="q-round-btn px-2.5 py-1 rounded-lg text-xs font-semibold border transition">15 題</button>
                     <button type="button" onclick="setQuickRounds(20)" data-rounds="20" class="q-round-btn px-2.5 py-1 rounded-lg text-xs font-semibold border transition">20 題</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Custom Playback Length (1-30s) & Answer Countdown Time (5-120s) -->
+              <div class="space-y-3 pb-3 border-b border-slate-800/80">
+                <!-- Song Playback Duration -->
+                <div class="space-y-1.5">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <span class="text-xs text-slate-200 font-semibold">每首歌播放時間</span>
+                      <span class="text-[11px] text-slate-400 ml-1">（1～30 秒，可自訂）</span>
+                    </div>
+                    <div class="flex items-center gap-1">
+                      <button type="button" onclick="adjustQuickClipSec(-1)" aria-label="減少播放秒數"
+                        class="w-6 h-6 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 text-xs font-bold flex items-center justify-center">-</button>
+                      <input id="quick-clip-input" type="number" min="1" max="30" value="3"
+                        onchange="onQuickClipInputChange(this.value)"
+                        class="w-12 px-1 py-0.5 rounded-lg bg-slate-900 border border-slate-700 text-center text-xs font-bold text-emerald-300 focus:outline-none focus:border-emerald-400" />
+                      <span class="text-[11px] text-slate-400">秒</span>
+                      <button type="button" onclick="adjustQuickClipSec(1)" aria-label="增加播放秒數"
+                        class="w-6 h-6 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-emerald-300 text-xs font-bold flex items-center justify-center">+</button>
+                    </div>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-1" id="quick-clip-presets">
+                    <button type="button" onclick="setQuickClipSec(1)" data-clip="1" class="q-clip-btn px-2 py-0.5 rounded-md text-[11px] font-semibold border transition">1s 前奏極限</button>
+                    <button type="button" onclick="setQuickClipSec(3)" data-clip="3" class="q-clip-btn px-2 py-0.5 rounded-md text-[11px] font-semibold border transition">3s 經典</button>
+                    <button type="button" onclick="setQuickClipSec(6)" data-clip="6" class="q-clip-btn px-2 py-0.5 rounded-md text-[11px] font-semibold border transition">6s</button>
+                    <button type="button" onclick="setQuickClipSec(10)" data-clip="10" class="q-clip-btn px-2 py-0.5 rounded-md text-[11px] font-semibold border transition">10s</button>
+                    <button type="button" onclick="setQuickClipSec(15)" data-clip="15" class="q-clip-btn px-2 py-0.5 rounded-md text-[11px] font-semibold border transition">15s</button>
+                    <button type="button" onclick="setQuickClipSec(30)" data-clip="30" class="q-clip-btn px-2 py-0.5 rounded-md text-[11px] font-semibold border transition">30s 完整播</button>
+                  </div>
+                </div>
+
+                <!-- Answer Countdown Duration -->
+                <div class="space-y-1.5 pt-1">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <span class="text-xs text-slate-200 font-semibold">每題回答時間</span>
+                      <span class="text-[11px] text-slate-400 ml-1">（5～120 秒，可自訂）</span>
+                    </div>
+                    <div class="flex items-center gap-1">
+                      <button type="button" onclick="adjustQuickRoundTime(-1)" aria-label="減少回答秒數"
+                        class="w-6 h-6 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 text-xs font-bold flex items-center justify-center">-</button>
+                      <input id="quick-time-input" type="number" min="5" max="120" value="20"
+                        onchange="onQuickTimeInputChange(this.value)"
+                        class="w-12 px-1 py-0.5 rounded-lg bg-slate-900 border border-slate-700 text-center text-xs font-bold text-indigo-300 focus:outline-none focus:border-indigo-400" />
+                      <span class="text-[11px] text-slate-400">秒</span>
+                      <button type="button" onclick="adjustQuickRoundTime(1)" aria-label="增加回答秒數"
+                        class="w-6 h-6 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-indigo-300 text-xs font-bold flex items-center justify-center">+</button>
+                    </div>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-1" id="quick-time-presets">
+                    <button type="button" onclick="setQuickRoundTime(10)" data-rtime="10" class="q-time-btn px-2 py-0.5 rounded-md text-[11px] font-semibold border transition">10s 快問</button>
+                    <button type="button" onclick="setQuickRoundTime(15)" data-rtime="15" class="q-time-btn px-2 py-0.5 rounded-md text-[11px] font-semibold border transition">15s</button>
+                    <button type="button" onclick="setQuickRoundTime(20)" data-rtime="20" class="q-time-btn px-2 py-0.5 rounded-md text-[11px] font-semibold border transition">20s 標準</button>
+                    <button type="button" onclick="setQuickRoundTime(30)" data-rtime="30" class="q-time-btn px-2 py-0.5 rounded-md text-[11px] font-semibold border transition">30s</button>
+                    <button type="button" onclick="setQuickRoundTime(45)" data-rtime="45" class="q-time-btn px-2 py-0.5 rounded-md text-[11px] font-semibold border transition">45s</button>
+                    <button type="button" onclick="setQuickRoundTime(60)" data-rtime="60" class="q-time-btn px-2 py-0.5 rounded-md text-[11px] font-semibold border transition">60s 悠閒</button>
                   </div>
                 </div>
               </div>
@@ -389,6 +464,18 @@
               </button>
             </div>
 
+            <!-- Chorus-Only Toggle in Lobby -->
+            <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800 flex items-center justify-between gap-2">
+              <div>
+                <div class="text-xs font-semibold text-white">只播副歌（高潮精華）</div>
+                <div id="lobby-chorus-status" class="text-[11px] text-slate-400 mt-0.5">🎵 從預覽前段起播</div>
+              </div>
+              <button type="button" id="lobby-chorus-btn" onclick="hostToggleChorus()"
+                class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-500/40 transition">
+                切換
+              </button>
+            </div>
+
             <!-- Lobby Question Quota Mode & Per-Language Counts -->
             <div class="space-y-2 p-3 rounded-xl bg-slate-900/90 border border-slate-800">
               <div class="flex items-center justify-between gap-2">
@@ -425,26 +512,58 @@
               </div>
             </div>
 
-            <!-- Countdown Time Select -->
-            <div class="space-y-1.5">
-              <label for="lobby-time-select" class="block text-xs text-slate-400">每題作答倒數秒數</label>
-              <select id="lobby-time-select" onchange="hostUpdateSettings()"
-                class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs sm:text-sm text-white focus:outline-none focus:border-indigo-400">
-                <option value="15">15 秒（刺激搶答）</option>
-                <option value="20" selected>20 秒（標準節奏）</option>
-                <option value="30">30 秒（悠閒同樂）</option>
-              </select>
+            <!-- Custom Initial Clip Length in Lobby (1-30s) -->
+            <div class="space-y-2 p-3 rounded-xl bg-slate-900/90 border border-slate-800">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <div class="text-xs font-semibold text-white">每首歌播放時間</div>
+                  <div class="text-[10px] text-slate-400">1～30 秒（未滿 30s 遊戲中仍可延長）</div>
+                </div>
+                <div id="lobby-clip-host-stepper" class="flex items-center gap-1">
+                  <button type="button" onclick="hostAdjustLobbyClip(-1)" class="w-6 h-6 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-700 text-slate-200 text-xs font-bold flex items-center justify-center">-</button>
+                  <input id="lobby-clip-select" type="number" min="1" max="30" value="3"
+                    onchange="hostSetLobbyClip(this.value)"
+                    class="w-12 px-1 py-0.5 rounded-lg bg-slate-950 border border-slate-700 text-center text-xs font-bold text-emerald-300 focus:outline-none focus:border-emerald-400" />
+                  <span class="text-[11px] text-slate-400">秒</span>
+                  <button type="button" onclick="hostAdjustLobbyClip(1)" class="w-6 h-6 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-700 text-emerald-300 text-xs font-bold flex items-center justify-center">+</button>
+                </div>
+                <span id="lobby-clip-guest-badge" class="hidden px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 text-xs font-bold border border-emerald-500/30">3 秒</span>
+              </div>
+              <div id="lobby-clip-presets" class="flex flex-wrap items-center gap-1">
+                <button type="button" onclick="hostSetLobbyClip(1)" data-lclip="1" class="l-clip-btn px-2 py-0.5 rounded text-[11px] font-semibold border transition">1s</button>
+                <button type="button" onclick="hostSetLobbyClip(3)" data-lclip="3" class="l-clip-btn px-2 py-0.5 rounded text-[11px] font-semibold border transition">3s</button>
+                <button type="button" onclick="hostSetLobbyClip(6)" data-lclip="6" class="l-clip-btn px-2 py-0.5 rounded text-[11px] font-semibold border transition">6s</button>
+                <button type="button" onclick="hostSetLobbyClip(10)" data-lclip="10" class="l-clip-btn px-2 py-0.5 rounded text-[11px] font-semibold border transition">10s</button>
+                <button type="button" onclick="hostSetLobbyClip(15)" data-lclip="15" class="l-clip-btn px-2 py-0.5 rounded text-[11px] font-semibold border transition">15s</button>
+                <button type="button" onclick="hostSetLobbyClip(30)" data-lclip="30" class="l-clip-btn px-2 py-0.5 rounded text-[11px] font-semibold border transition">30s</button>
+              </div>
             </div>
 
-            <!-- Initial Clip Length -->
-            <div class="space-y-1.5">
-              <label for="lobby-clip-select" class="block text-xs text-slate-400">初始試聽長度（可扣分延長）</label>
-              <select id="lobby-clip-select" onchange="hostUpdateSettings()"
-                class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs sm:text-sm text-white focus:outline-none focus:border-indigo-400">
-                <option value="3" selected>前 3 秒（Songla 經典加秒扣分）</option>
-                <option value="6">前 6 秒（中等難度）</option>
-                <option value="15">前 15 秒（輕鬆聽副歌）</option>
-              </select>
+            <!-- Custom Answer Countdown Time in Lobby (5-120s) -->
+            <div class="space-y-2 p-3 rounded-xl bg-slate-900/90 border border-slate-800">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <div class="text-xs font-semibold text-white">每題回答時間</div>
+                  <div class="text-[10px] text-slate-400">5～120 秒倒數搶答</div>
+                </div>
+                <div id="lobby-time-host-stepper" class="flex items-center gap-1">
+                  <button type="button" onclick="hostAdjustLobbyTime(-1)" class="w-6 h-6 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-700 text-slate-200 text-xs font-bold flex items-center justify-center">-</button>
+                  <input id="lobby-time-select" type="number" min="5" max="120" value="20"
+                    onchange="hostSetLobbyTime(this.value)"
+                    class="w-12 px-1 py-0.5 rounded-lg bg-slate-950 border border-slate-700 text-center text-xs font-bold text-indigo-300 focus:outline-none focus:border-indigo-400" />
+                  <span class="text-[11px] text-slate-400">秒</span>
+                  <button type="button" onclick="hostAdjustLobbyTime(1)" class="w-6 h-6 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-700 text-indigo-300 text-xs font-bold flex items-center justify-center">+</button>
+                </div>
+                <span id="lobby-time-guest-badge" class="hidden px-2.5 py-1 rounded-lg bg-indigo-500/15 text-indigo-300 text-xs font-bold border border-indigo-500/30">20 秒</span>
+              </div>
+              <div id="lobby-time-presets" class="flex flex-wrap items-center gap-1">
+                <button type="button" onclick="hostSetLobbyTime(10)" data-ltime="10" class="l-time-btn px-2 py-0.5 rounded text-[11px] font-semibold border transition">10s</button>
+                <button type="button" onclick="hostSetLobbyTime(15)" data-ltime="15" class="l-time-btn px-2 py-0.5 rounded text-[11px] font-semibold border transition">15s</button>
+                <button type="button" onclick="hostSetLobbyTime(20)" data-ltime="20" class="l-time-btn px-2 py-0.5 rounded text-[11px] font-semibold border transition">20s</button>
+                <button type="button" onclick="hostSetLobbyTime(30)" data-ltime="30" class="l-time-btn px-2 py-0.5 rounded text-[11px] font-semibold border transition">30s</button>
+                <button type="button" onclick="hostSetLobbyTime(45)" data-ltime="45" class="l-time-btn px-2 py-0.5 rounded text-[11px] font-semibold border transition">45s</button>
+                <button type="button" onclick="hostSetLobbyTime(60)" data-ltime="60" class="l-time-btn px-2 py-0.5 rounded text-[11px] font-semibold border transition">60s</button>
+              </div>
             </div>
 
             <button type="button" id="btn-host-start" onclick="hostStartMultiplayerGame()"
@@ -476,8 +595,13 @@
           </div>
         </div>
 
-        <!-- Live Show-Artist Toggle right on Game HUD -->
-        <div class="flex items-center gap-2.5">
+        <!-- Live Chorus-Only & Show-Artist Toggles right on Game HUD -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="game-chorus-toggle" onclick="handleInGameChorusToggle()" title="切換是否直接從副歌精華段播放"
+            class="px-3 py-1.5 rounded-xl text-xs font-semibold border transition flex items-center gap-1.5 bg-slate-900 border-slate-700 hover:border-amber-400 text-slate-200">
+            <span id="game-chorus-toggle-text">🎵 前段起播</span>
+          </button>
+
           <button type="button" id="game-artist-toggle" onclick="handleInGameArtistToggle()"
             class="px-3 py-1.5 rounded-xl text-xs font-semibold border transition flex items-center gap-1.5 bg-slate-900 border-slate-700 hover:border-indigo-400 text-slate-200">
             <i data-lucide="user-check" class="w-3.5 h-3.5 text-indigo-400"></i>
@@ -714,10 +838,25 @@
       <div class="flex items-center justify-between gap-2">
         <div>
           <h3 class="text-base sm:text-lg font-bold text-white">單一整合大題庫總覽（共 <span id="lib-total-label">2588</span> 首）</h3>
-          <p class="text-xs text-slate-400">所有日語歌曲均已標註中文譯名，點擊任一首可即時向 iTunes 抓取 30 秒音檔試聽</p>
+          <p class="text-xs text-slate-400">所有日語歌曲均已標註中文譯名，支援 Firebase 雲端音檔共享快取與多線路手機播放</p>
         </div>
         <button type="button" onclick="closeLibraryModal()" class="p-1.5 rounded-lg hover:bg-slate-800 text-slate-400">
           <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Cloud Audio Pre-Cache Bar for Zero-Limit Mobile Playback -->
+      <div class="p-3 rounded-xl bg-indigo-950/50 border border-indigo-500/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5">
+        <div class="space-y-0.5">
+          <div class="text-xs font-bold text-emerald-300 flex items-center gap-1.5">
+            <span>☁️ 雲端音檔共享快取（讓手機 4G/5G 零限流秒播）</span>
+            <span id="cloud-cache-badge" class="px-2 py-0.5 rounded-full bg-slate-900 text-[11px] text-indigo-200 border border-indigo-500/30">讀取中...</span>
+          </div>
+          <p id="cloud-warmer-status" class="text-[11px] text-slate-300">每當電腦或手機成功播過一首歌，網址會自動永久存入 Firebase 雲端；你也可以用電腦點右側按鈕預存音檔！</p>
+        </div>
+        <button type="button" id="btn-cloud-warmer" onclick="toggleCloudCacheWarmer()"
+          class="px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-400 hover:bg-emerald-300 text-slate-950 shrink-0 transition shadow">
+          ⚡ 用電腦預存雲端音檔
         </button>
       </div>
 
@@ -1271,15 +1410,15 @@
           if (done) return;
           done = true;
           clearTimeout(timer);
-          // Keep no-op briefly so late mobile script arrival never throws ReferenceError
           window[cbName] = function () {};
           setTimeout(function () {
             try { delete window[cbName]; } catch (e) { window[cbName] = undefined; }
-          }, 5000);
+          }, 8000);
           if (script && script.parentNode) script.parentNode.removeChild(script);
           resolve(val);
         };
-        const timer = setTimeout(function () { finish(null); }, timeoutMs || 2800);
+        // Generous 5.2s default timeout so 4G/5G cold TLS handshakes on mobile never abort early
+        const timer = setTimeout(function () { finish(null); }, timeoutMs || 5200);
         window[cbName] = function (data) { finish(data); };
         try {
           script = document.createElement('script');
@@ -1293,56 +1432,200 @@
       });
     }
 
-    let externalMusicReachable = null; // null = unknown, true = reachable, false = blocked by preview container
+    let externalMusicReachable = null;
+    const isPublicWebDeployment = /github\.io$|pages\.dev$|netlify\.app$|vercel\.app$|firebaseapp\.com$|web\.app$/i.test(window.location.hostname || '');
+    if (isPublicWebDeployment) {
+      externalMusicReachable = true;
+    }
 
-    function fetchItunesJson(paramsObj) {
-      const qs = new URLSearchParams(paramsObj);
-      const baseUrl = 'https://itunes.apple.com/search?' + qs.toString();
+    // Persistent LocalStorage + Firebase Cloud Track Cache (/trackCache/<songId>.json)
+    const LOCAL_TRACK_CACHE_KEY = 'sq_track_cache_v3';
+    let localPersistentTrackMap = {};
+    const cloudCachedSongIds = new Set();
+    let itunesMainBlockedUntil = 0;
+    let itunesAxBlockedUntil = 0;
+    let lastAppleDirectCallAt = 0;
 
-      if (window.location.protocol === 'file:') {
-        return jsonpRequest(baseUrl, 2800).then(function (d) {
-          if (d && Array.isArray(d.results)) {
-            externalMusicReachable = true;
-            return d;
+    function getCleanSongSearchMeta(song) {
+      const cleanTitle = String((song && song.t) || '')
+        .replace(/\s*-\s*(Live|原唱版|伍佰版|DJ阿智版|Acoustic).*$/i, '')
+        .replace(/\s*\([^)]*版\)\s*$/i, '')
+        .trim();
+      const primaryArtist = String((song && song.a) || '').replace(/\([^)]*\)|（[^）]*）/g, '').split(/[\/&、,，]/)[0].trim();
+      const artistTokens = getArtistTokens((song && song.a) || '');
+      return { cleanTitle: cleanTitle, primaryArtist: primaryArtist, artistTokens: artistTokens };
+    }
+
+    function hydrateLocalTrackCache() {
+      try {
+        const raw = safeGetStorage(LOCAL_TRACK_CACHE_KEY, '');
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== 'object') return;
+        localPersistentTrackMap = parsed;
+        Object.keys(parsed).forEach(function (k) {
+          const entry = parsed[k];
+          const sid = Number(k);
+          if (sid && entry && entry.p && /^https:\/\//i.test(entry.p)) {
+            cloudCachedSongIds.add(sid);
+            const songObj = INITIAL_SONGS[sid - 1] && INITIAL_SONGS[sid - 1].id === sid
+              ? INITIAL_SONGS[sid - 1]
+              : null;
+            const meta = songObj ? getCleanSongSearchMeta(songObj) : { cleanTitle: '', primaryArtist: '', artistTokens: [] };
+            itunesCache.set(sid, {
+              previewUrl: entry.p,
+              artwork: entry.w || '',
+              trackViewUrl: '',
+              source: 'itunes',
+              cleanTitle: meta.cleanTitle,
+              primaryArtist: meta.primaryArtist,
+              artistTokens: meta.artistTokens
+            });
           }
-          return null;
         });
+      } catch (e) {
+        localPersistentTrackMap = {};
       }
+    }
 
-      // Race JSONP + Fetch concurrently so mobile browsers never get stuck on CORS cache mismatches or script blockers
-      return new Promise(function (resolve) {
-        let settled = false;
-        let pending = 2;
+    function saveLocalTrackEntry(songId, previewUrl, artwork) {
+      if (!songId || !previewUrl) return;
+      try {
+        localPersistentTrackMap[String(songId)] = { p: previewUrl, w: artwork || '' };
+        safeSetStorage(LOCAL_TRACK_CACHE_KEY, JSON.stringify(localPersistentTrackMap));
+      } catch (e) {}
+    }
+
+    async function readFirebaseTrackCache(song) {
+      if (!song || !state.firebaseUrl) return null;
+      try {
         const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-        const fetchTimer = setTimeout(function () {
+        const t = setTimeout(function () { if (ctrl) { try { ctrl.abort(); } catch (e) {} } }, 2200);
+        const res = await fetch(state.firebaseUrl + '/trackCache/' + song.id + '.json', ctrl ? { signal: ctrl.signal } : undefined);
+        clearTimeout(t);
+        if (!res.ok) return null;
+        const d = await res.json();
+        if (d && d.p && /^https:\/\//i.test(d.p)) {
+          externalMusicReachable = true;
+          cloudCachedSongIds.add(song.id);
+          saveLocalTrackEntry(song.id, d.p, d.w || '');
+          const meta = getCleanSongSearchMeta(song);
+          const built = {
+            previewUrl: d.p,
+            artwork: d.w || '',
+            trackViewUrl: '',
+            source: 'itunes',
+            cleanTitle: meta.cleanTitle,
+            primaryArtist: meta.primaryArtist,
+            artistTokens: meta.artistTokens
+          };
+          itunesCache.set(song.id, built);
+          return built;
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    function persistItunesTrackCache(songId, trackObj) {
+      if (!songId || !trackObj || trackObj.source !== 'itunes' || !trackObj.previewUrl) return;
+      if (trackObj.previewUrl.indexOf('itunes.apple.com') === -1 && trackObj.previewUrl.indexOf('mzstatic.com') === -1) return;
+      cloudCachedSongIds.add(songId);
+      saveLocalTrackEntry(songId, trackObj.previewUrl, trackObj.artwork || '');
+      updateCloudCacheBadgeUI();
+      if (state.firebaseUrl) {
+        fetch(state.firebaseUrl + '/trackCache/' + songId + '.json', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ p: trackObj.previewUrl, w: trackObj.artwork || '' })
+        }).catch(function () {});
+      }
+    }
+
+    async function paceDirectAppleRequest() {
+      const now = Date.now();
+      const elapsed = now - lastAppleDirectCallAt;
+      const minGap = 380;
+      if (elapsed < minGap) {
+        const waitMs = minGap - elapsed;
+        lastAppleDirectCallAt = now + waitMs;
+        await new Promise(function (r) { setTimeout(r, waitMs); });
+      } else {
+        lastAppleDirectCallAt = now;
+      }
+    }
+
+    // Single-shot direct Apple JSONP (NO double-firing fetch+jsonp, preventing mobile CGNAT 403 rate limit!)
+    async function fetchAppleDirectEndpoint(endpointBase, paramsObj, isAxEndpoint) {
+      const now = Date.now();
+      if (!isAxEndpoint && now < itunesMainBlockedUntil) return null;
+      if (isAxEndpoint && now < itunesAxBlockedUntil) return null;
+
+      await paceDirectAppleRequest();
+      const qs = new URLSearchParams(paramsObj);
+      const url = endpointBase + '?' + qs.toString();
+      const data = await jsonpRequest(url, 5000);
+      if (data && Array.isArray(data.results)) {
+        externalMusicReachable = true;
+        return data;
+      }
+      // Mark endpoint on temporary 90s cooldown so subsequent calls failover immediately without hammering 403
+      if (!isAxEndpoint) {
+        itunesMainBlockedUntil = Date.now() + 90000;
+      } else {
+        itunesAxBlockedUntil = Date.now() + 90000;
+      }
+      return null;
+    }
+
+    // Server-IP CORS JSON Relay (bypasses both Taiwan mobile carrier CGNAT 403 & Taiwan Deezer geo-restriction)
+    async function fetchJsonViaRelay(targetUrl, timeoutMs) {
+      if (window.location.protocol === 'file:') return null;
+      const perRelayMs = Math.min(timeoutMs || 3600, 3800);
+      const relays = [
+        {
+          url: 'https://api.allorigins.win/get?url=' + encodeURIComponent(targetUrl),
+          unwrap: true
+        },
+        {
+          url: 'https://cors.x2u.in/' + targetUrl,
+          unwrap: false
+        },
+        {
+          url: 'https://api.allorigins.win/raw?url=' + encodeURIComponent(targetUrl),
+          unwrap: false
+        }
+      ];
+
+      for (let i = 0; i < relays.length; i++) {
+        const r = relays[i];
+        const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const timer = setTimeout(function () {
           if (ctrl) { try { ctrl.abort(); } catch (e) {} }
-        }, 2400);
-
-        const onCandidate = function (data) {
-          if (settled) return;
-          if (data && Array.isArray(data.results)) {
-            settled = true;
-            clearTimeout(fetchTimer);
-            if (ctrl) { try { ctrl.abort(); } catch (e) {} }
+        }, perRelayMs);
+        try {
+          const resp = await fetch(r.url, ctrl ? { signal: ctrl.signal } : undefined);
+          clearTimeout(timer);
+          if (!resp.ok) continue;
+          const rawText = await resp.text();
+          if (!rawText || !rawText.trim()) continue;
+          const json = JSON.parse(rawText);
+          if (r.unwrap) {
+            if (json && typeof json.contents === 'string' && json.contents.trim()) {
+              const inner = JSON.parse(json.contents);
+              if (inner && typeof inner === 'object') {
+                externalMusicReachable = true;
+                return inner;
+              }
+            }
+          } else if (json && typeof json === 'object') {
             externalMusicReachable = true;
-            resolve(data);
-            return;
+            return json;
           }
-          pending -= 1;
-          if (pending <= 0 && !settled) {
-            settled = true;
-            clearTimeout(fetchTimer);
-            resolve(null);
-          }
-        };
-
-        jsonpRequest(baseUrl, 2800).then(onCandidate).catch(function () { onCandidate(null); });
-
-        fetch(baseUrl, ctrl ? { signal: ctrl.signal } : undefined)
-          .then(function (res) { return res.ok ? res.json() : null; })
-          .then(onCandidate)
-          .catch(function () { onCandidate(null); });
-      });
+        } catch (err) {
+          clearTimeout(timer);
+        }
+      }
+      return null;
     }
 
     function pickBestItunesCandidate(results, cleanTitle, artistTokens, requireArtist) {
@@ -1386,7 +1669,7 @@
       }
       if (best && bestScore >= 25) {
         return {
-          previewUrl: best.previewUrl,
+          previewUrl: String(best.previewUrl).replace(/^http:\/\//i, 'https://'),
           artwork: String(best.artworkUrl100 || '').replace('100x100bb', '300x300bb'),
           trackViewUrl: best.trackViewUrl || '',
           source: 'itunes'
@@ -1395,179 +1678,193 @@
       return null;
     }
 
+    function pickBestDeezerCandidate(list, cleanTitle, artistTokens) {
+      if (!Array.isArray(list) || list.length === 0) return null;
+      const normTitle = normalizeMatchStr(cleanTitle);
+      const badKeywords = /karaoke|instrumental|伴奏|tribute|ringtone/i;
+      let best = null;
+      let bestScore = -999;
+      for (let i = 0; i < list.length; i++) {
+        const item = list[i];
+        if (!item || !item.preview) continue;
+        const dTitleRaw = String(item.title || item.title_short || '');
+        const dArtistRaw = String((item.artist && item.artist.name) || '');
+        const dTitle = normalizeMatchStr(dTitleRaw);
+        const dArtist = normalizeMatchStr(dArtistRaw);
+
+        let artistMatched = false;
+        for (let t = 0; t < artistTokens.length; t++) {
+          const tk = artistTokens[t];
+          if (tk && (dArtist.indexOf(tk) !== -1 || tk.indexOf(dArtist) !== -1)) {
+            artistMatched = true;
+            break;
+          }
+        }
+
+        let score = Math.max(0, 26 - i * 2);
+        if (artistMatched) score += 120;
+        if (dTitle === normTitle) score += 85;
+        else if (normTitle && (dTitle.indexOf(normTitle) !== -1 || normTitle.indexOf(dTitle) !== -1)) score += 40;
+        else score -= 30;
+
+        if (badKeywords.test(dTitleRaw) || badKeywords.test(dArtistRaw)) score -= 140;
+
+        if (score > bestScore) {
+          bestScore = score;
+          best = item;
+        }
+      }
+      if (best && bestScore >= 30) {
+        return {
+          previewUrl: String(best.preview).replace(/^http:\/\//i, 'https://'),
+          artwork: (best.album && (best.album.cover_medium || best.album.cover)) || '',
+          trackViewUrl: best.link || '',
+          source: 'deezer'
+        };
+      }
+      return null;
+    }
+
     async function fetchDeezerFallback(cleanTitle, primaryArtist, artistTokens) {
-      // Layer 3: Deezer Public Search API via JSONP (free 30s MP3 previews, universal Android/iOS support)
       const simpTitle = foldTradToSimp(cleanTitle);
       const rawQueries = [
         cleanTitle + ' ' + primaryArtist,
         simpTitle !== cleanTitle ? (simpTitle + ' ' + foldTradToSimp(primaryArtist)) : '',
         cleanTitle
       ].filter(Boolean);
-      const queries = Array.from(new Set(rawQueries));
-      const normTitle = normalizeMatchStr(cleanTitle);
-      const badKeywords = /karaoke|instrumental|伴奏|tribute|ringtone/i;
+      const queries = Array.from(new Set(rawQueries)).slice(0, 2);
 
+      // 1. Overseas relay first so Taiwan IP geo-filtering on Deezer is bypassed and real 30s MP3 URLs return!
       for (let qIdx = 0; qIdx < queries.length; qIdx++) {
-        const url = 'https://api.deezer.com/search?q=' + encodeURIComponent(queries[qIdx]) + '&limit=12&output=jsonp';
-        const data = await jsonpRequest(url, 2600);
-        if (!data || !Array.isArray(data.data) || data.data.length === 0) continue;
-
-        let best = null;
-        let bestScore = -999;
-        for (let i = 0; i < data.data.length; i++) {
-          const item = data.data[i];
-          if (!item || !item.preview) continue;
-          const dTitleRaw = String(item.title || item.title_short || '');
-          const dArtistRaw = String((item.artist && item.artist.name) || '');
-          const dTitle = normalizeMatchStr(dTitleRaw);
-          const dArtist = normalizeMatchStr(dArtistRaw);
-
-          let artistMatched = false;
-          for (let t = 0; t < artistTokens.length; t++) {
-            const tk = artistTokens[t];
-            if (tk && (dArtist.indexOf(tk) !== -1 || tk.indexOf(dArtist) !== -1)) {
-              artistMatched = true;
-              break;
-            }
-          }
-
-          let score = Math.max(0, 26 - i * 2);
-          if (artistMatched) score += 120;
-          if (dTitle === normTitle) score += 85;
-          else if (normTitle && (dTitle.indexOf(normTitle) !== -1 || normTitle.indexOf(dTitle) !== -1)) score += 40;
-          else score -= 30;
-
-          if (badKeywords.test(dTitleRaw) || badKeywords.test(dArtistRaw)) score -= 140;
-
-          if (score > bestScore) {
-            bestScore = score;
-            best = item;
-          }
+        const apiRaw = 'https://api.deezer.com/search?q=' + encodeURIComponent(queries[qIdx]) + '&limit=12';
+        const relayed = await fetchJsonViaRelay(apiRaw, 4500);
+        if (relayed && Array.isArray(relayed.data) && relayed.data.length > 0) {
+          const match = pickBestDeezerCandidate(relayed.data, cleanTitle, artistTokens);
+          if (match) return match;
         }
-        if (best && bestScore >= 30) {
-          return {
-            previewUrl: String(best.preview).replace(/^http:\/\//i, 'https://'),
-            artwork: (best.album && (best.album.cover_medium || best.album.cover)) || '',
-            trackViewUrl: best.link || '',
-            source: 'deezer'
-          };
-        }
+      }
+
+      // 2. Direct JSONP fallback (for overseas visitors or file:// mode)
+      const directUrl = 'https://api.deezer.com/search?q=' + encodeURIComponent(queries[0] || cleanTitle) + '&limit=12&output=jsonp';
+      const directData = await jsonpRequest(directUrl, 3200);
+      if (directData && Array.isArray(directData.data) && directData.data.length > 0) {
+        const match = pickBestDeezerCandidate(directData.data, cleanTitle, artistTokens);
+        if (match) return match;
       }
       return null;
     }
 
-    function verifyAudioStreamLoadable(previewUrl, timeoutMs) {
-      return new Promise(function (resolve) {
-        if (!previewUrl) { resolve(false); return; }
-        const probe = new Audio();
-        let finished = false;
-        const done = function (ok) {
-          if (finished) return;
-          finished = true;
-          clearTimeout(timer);
-          probe.onloadedmetadata = null;
-          probe.oncanplay = null;
-          probe.onerror = null;
-          try { probe.pause(); probe.removeAttribute('src'); probe.load(); } catch (e) {}
-          resolve(ok);
-        };
-        const timer = setTimeout(function () { done(false); }, timeoutMs || 4200);
-        probe.preload = 'metadata';
-        probe.onloadedmetadata = function () { done(true); };
-        probe.oncanplay = function () { done(true); };
-        probe.onerror = function () { done(false); };
-        try {
-          probe.src = previewUrl;
-          probe.load();
-        } catch (e) {
-          done(false);
-        }
-      });
-    }
-
     const inFlightLookups = new Map();
 
-    async function fetchItunesTrack(song) {
+    async function fetchItunesTrack(song, skipRelayFallback) {
       if (!song) return null;
       if (itunesCache.has(song.id)) return itunesCache.get(song.id);
       if (inFlightLookups.has(song.id)) return await inFlightLookups.get(song.id);
 
       const task = (async function () {
-        const cleanTitle = song.t
-          .replace(/\s*-\s*(Live|原唱版|伍佰版|DJ阿智版|Acoustic).*$/i, '')
-          .replace(/\s*\([^)]*版\)\s*$/i, '')
-          .trim();
-        const primaryArtist = song.a.replace(/\([^)]*\)|（[^）]*）/g, '').split(/[\/&、,，]/)[0].trim();
-        const artistTokens = getArtistTokens(song.a);
+        // Layer 1: Shared Firebase Cloud Track Cache (~40-80ms on 4G/5G, zero Apple rate limit!)
+        const cloudHit = await readFirebaseTrackCache(song);
+        if (cloudHit && cloudHit.previewUrl) {
+          return cloudHit;
+        }
+
+        const meta = getCleanSongSearchMeta(song);
+        const cleanTitle = meta.cleanTitle;
+        const primaryArtist = meta.primaryArtist;
+        const artistTokens = meta.artistTokens;
         const primaryCountry = song.l === 'ja' ? 'JP' : (song.l === 'yue' ? 'HK' : (song.l === 'en' ? 'US' : 'TW'));
         const isAsciiArtist = /^[a-zA-Z0-9\s.'&!-]+$/.test(primaryArtist);
 
-        const candidates = [];
+        const q1Params = (isAsciiArtist || cleanTitle.length <= 1)
+          ? { term: (song.q || (cleanTitle + ' ' + primaryArtist)), media: 'music', entity: 'song', limit: '14', country: primaryCountry }
+          : { term: cleanTitle, media: 'music', entity: 'song', attribute: 'songTerm', limit: '25', country: primaryCountry };
 
-        // Smart Query 1:
-        // - For English/ASCII artists or 1-char song titles: query "title + artist" directly.
-        // - For CJK artists with >=2-char titles: query title with attribute=songTerm (limit=25) so English-indexed CJK artists (e.g. "G.E.M.", "Jay Chou", "Kenshi Yonezu", "Rokudenashi") match in 1 single request!
-        if (isAsciiArtist || cleanTitle.length <= 1) {
-          const d1 = await fetchItunesJson({
-            term: (song.q || (cleanTitle + ' ' + primaryArtist)),
-            media: 'music',
-            entity: 'song',
-            limit: '12',
-            country: primaryCountry
-          });
-          const c1 = d1 ? pickBestItunesCandidate(d1.results, cleanTitle, artistTokens, false) : null;
-          if (c1) candidates.push(c1);
-        } else {
-          const d1 = await fetchItunesJson({
-            term: cleanTitle,
-            media: 'music',
-            entity: 'song',
-            attribute: 'songTerm',
-            limit: '25',
-            country: primaryCountry
-          });
-          const c1 = d1 ? pickBestItunesCandidate(d1.results, cleanTitle, artistTokens, false) : null;
-          if (c1) candidates.push(c1);
+        const altCountry = primaryCountry === 'TW' ? (song.l === 'ja' ? 'JP' : 'HK') : 'TW';
+        const combinedParams = {
+          term: cleanTitle + ' ' + primaryArtist,
+          media: 'music',
+          entity: 'song',
+          limit: '15',
+          country: primaryCountry
+        };
+        const altParams = {
+          term: cleanTitle + ' ' + primaryArtist,
+          media: 'music',
+          entity: 'song',
+          limit: '14',
+          country: altCountry
+        };
+
+        let chosen = null;
+
+        const q2Params = (isAsciiArtist || cleanTitle.length <= 1) ? altParams : combinedParams;
+
+        // Layer 2A: Direct Apple Main Search Endpoint (single-shot JSONP)
+        const d1 = await fetchAppleDirectEndpoint('https://itunes.apple.com/search', q1Params, false);
+        if (d1) {
+          chosen = pickBestItunesCandidate(d1.results, cleanTitle, artistTokens, false);
+          // Only send Query 2 to itunes.apple.com/search if d1 succeeded (HTTP 200) but didn't match!
+          if (!chosen) {
+            const d2 = await fetchAppleDirectEndpoint('https://itunes.apple.com/search', q2Params, false);
+            if (d2) chosen = pickBestItunesCandidate(d2.results, cleanTitle, artistTokens, false);
+          }
         }
 
-        // Smart Query 2 (only if Query 1 missed): try combined query or alternate region
-        if (candidates.length === 0) {
-          const altCountry = primaryCountry === 'TW' ? (song.l === 'ja' ? 'JP' : 'HK') : 'TW';
-          const d2 = await fetchItunesJson({
-            term: cleanTitle + ' ' + primaryArtist,
-            media: 'music',
-            entity: 'song',
-            limit: '12',
-            country: altCountry
-          });
-          const c2 = d2 ? pickBestItunesCandidate(d2.results, cleanTitle, artistTokens, false) : null;
-          if (c2) candidates.push(c2);
+        // Layer 2B: Alternate Apple Store WebObjects Endpoint (separate endpoint quota bucket!)
+        if (!chosen && d1 === null) {
+          const dAx = await fetchAppleDirectEndpoint('https://ax.itunes.apple.com/WebObjects/MZStoreServices.woa/wa/wsSearch', combinedParams, true);
+          if (dAx) {
+            chosen = pickBestItunesCandidate(dAx.results, cleanTitle, artistTokens, false);
+            if (!chosen) {
+              const dAx2 = await fetchAppleDirectEndpoint('https://ax.itunes.apple.com/WebObjects/MZStoreServices.woa/wa/wsSearch', q1Params, true);
+              if (dAx2) chosen = pickBestItunesCandidate(dAx2.results, cleanTitle, artistTokens, false);
+            }
+          }
         }
 
-        if (candidates.length > 0) {
-          const chosen = candidates[0];
+        // Layer 3: Server-IP CORS JSON Relay for iTunes (bypasses mobile CGNAT 403 & Safari script blockers!)
+        if (!chosen && !skipRelayFallback && (d1 === null || Date.now() < itunesMainBlockedUntil)) {
+          const relayUrl1 = 'https://itunes.apple.com/search?' + new URLSearchParams(combinedParams).toString();
+          const dRelay = await fetchJsonViaRelay(relayUrl1, 4800);
+          if (dRelay && Array.isArray(dRelay.results)) {
+            chosen = pickBestItunesCandidate(dRelay.results, cleanTitle, artistTokens, false);
+            if (!chosen) {
+              const relayUrl2 = 'https://itunes.apple.com/search?' + new URLSearchParams(q1Params).toString();
+              const dRelay2 = await fetchJsonViaRelay(relayUrl2, 4500);
+              if (dRelay2 && Array.isArray(dRelay2.results)) {
+                chosen = pickBestItunesCandidate(dRelay2.results, cleanTitle, artistTokens, false);
+              }
+            }
+          }
+        }
+
+        if (chosen) {
           chosen.cleanTitle = cleanTitle;
           chosen.primaryArtist = primaryArtist;
           chosen.artistTokens = artistTokens;
           itunesCache.set(song.id, chosen);
+          persistItunesTrackCache(song.id, chosen);
           return chosen;
         }
 
-        if (externalMusicReachable === false) {
+        if (skipRelayFallback || externalMusicReachable === false) {
           return null;
         }
 
-        // Layer 3 Fallback: Deezer 30s MP3 Preview via JSONP
+        // Layer 4: Overseas-Relayed Deezer 30s MP3 Preview (universal mobile MP3 fallback)
         const dz = await fetchDeezerFallback(cleanTitle, primaryArtist, artistTokens);
         if (dz) {
+          dz.cleanTitle = cleanTitle;
+          dz.primaryArtist = primaryArtist;
+          dz.artistTokens = artistTokens;
           externalMusicReachable = true;
           itunesCache.set(song.id, dz);
           return dz;
         }
 
-        // Probe whether Deezer endpoint itself was completely unreachable (isolated preview)
-        if (externalMusicReachable === null) {
-          const probe = await jsonpRequest('https://api.deezer.com/search?q=halo&limit=1&output=jsonp', 2200);
+        // Only mark preview container offline if NOT on a public web host and even direct JSONP is unreachable
+        if (externalMusicReachable === null && !isPublicWebDeployment) {
+          const probe = await jsonpRequest('https://api.deezer.com/search?q=halo&limit=1&output=jsonp', 2500);
           externalMusicReachable = !!(probe && Array.isArray(probe.data));
         }
 
@@ -1587,6 +1884,40 @@
     // =========================================================================
     const AVATARS = ['🎧', '🎤', '🎸', '🎹', '🎷', '🥁', '🦊', '🐱', '🐼', '⚡'];
     const UNLOCK_TIERS = [3, 6, 10, 15, 30];
+    const CHORUS_UNLOCK_TIERS = [3, 6, 10, 15, 20];
+    const CHORUS_START_SEC = 10;
+    const CHORUS_MAX_LEN = 20;
+
+    function clampClipSec(val) {
+      const n = Math.round(Number(val));
+      if (!Number.isFinite(n) || n <= 0) return 3;
+      return Math.max(1, Math.min(30, n));
+    }
+
+    function clampRoundTime(val) {
+      const n = Math.round(Number(val));
+      if (!Number.isFinite(n) || n <= 0) return 20;
+      return Math.max(5, Math.min(120, n));
+    }
+
+    function isEffectiveChorusOnly() {
+      if (state.mode === 'multi' && state.view !== 'home' && state.roomData && state.roomData.settings) {
+        return !!state.roomData.settings.chorusOnly;
+      }
+      return !!state.chorusOnly;
+    }
+
+    function getNextUnlockTier(curSec) {
+      const chorusMode = isEffectiveChorusOnly();
+      const maxCap = chorusMode ? CHORUS_MAX_LEN : 30;
+      const tiers = chorusMode ? CHORUS_UNLOCK_TIERS : UNLOCK_TIERS;
+      const s = Math.min(maxCap, Number(curSec) || 0);
+      if (s >= maxCap) return null;
+      for (let i = 0; i < tiers.length; i++) {
+        if (tiers[i] > s) return tiers[i];
+      }
+      return maxCap;
+    }
 
     const state = {
       view: 'home',
@@ -1597,10 +1928,13 @@
       avatar: safeGetStorage('sq_avatar', '🎧'),
       muted: false,
       showArtist: safeGetStorage('sq_show_artist', 'false') === 'true',
+      chorusOnly: safeGetStorage('sq_chorus_only', 'false') === 'true',
 
       // Quick play & per-language quota configs
       quickRounds: 10,
       quickBots: 3,
+      quickClipSec: clampClipSec(safeGetStorage('sq_clip_sec', '3')),
+      quickRoundTime: clampRoundTime(safeGetStorage('sq_round_time', '20')),
       quickQuotaMode: 'custom', // 'custom' | 'random'
       quickLangCounts: { zh: 6, en: 2, ja: 2, yue: 0, tw: 0, other: 0 },
 
@@ -1732,7 +2066,7 @@
       return { songId: correct.id, optionIds: options };
     }
 
-    function generateSingleReplacementQuestion(targetLang) {
+    function generateSingleReplacementQuestion(targetLang, preferCached) {
       const pool = state.songs.slice();
       let candidates = pool.filter(function (s) {
         return (!targetLang || s.l === targetLang) && !state.usedSongIds.has(s.id);
@@ -1741,6 +2075,14 @@
         candidates = pool.filter(function (s) { return !targetLang || s.l === targetLang; });
       }
       if (candidates.length === 0) candidates = pool;
+      if (preferCached) {
+        const verifiedPool = candidates.filter(function (s) {
+          return itunesCache.has(s.id) || cloudCachedSongIds.has(s.id);
+        });
+        if (verifiedPool.length > 0) {
+          candidates = verifiedPool;
+        }
+      }
       const pick = shuffleArray(candidates)[0];
       return buildQuestionItemFromSong(pick, pool);
     }
@@ -1971,6 +2313,64 @@
       toggleShowArtistGlobal();
     }
 
+    function updateChorusOnlyUI() {
+      const effectiveChorus = isEffectiveChorusOnly();
+
+      const sw = document.getElementById('quick-chorus-switch');
+      const knob = document.getElementById('quick-chorus-knob');
+      const desc = document.getElementById('quick-chorus-desc');
+      if (sw && knob && desc) {
+        sw.setAttribute('aria-checked', state.chorusOnly ? 'true' : 'false');
+        sw.className = 'relative inline-flex h-7 w-12 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ' +
+          (state.chorusOnly ? 'bg-amber-500' : 'bg-slate-700');
+        knob.className = 'pointer-events-none inline-block h-6 w-6 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ' +
+          (state.chorusOnly ? 'translate-x-5' : 'translate-x-0');
+        desc.textContent = state.chorusOnly
+          ? '目前：自動跳過前段鋪陳，直接從副歌高潮精華切入！'
+          : '目前：從預覽前段起播（含前奏／鋪陳段）';
+      }
+
+      const gameChorusBtn = document.getElementById('game-chorus-toggle');
+      const gameChorusTxt = document.getElementById('game-chorus-toggle-text');
+      if (gameChorusBtn && gameChorusTxt) {
+        gameChorusTxt.textContent = effectiveChorus ? '🎤 只播副歌' : '🎵 前段起播';
+        gameChorusBtn.className = 'px-3 py-1.5 rounded-xl text-xs font-semibold border transition flex items-center gap-1.5 ' +
+          (effectiveChorus
+            ? 'bg-amber-500/20 border-amber-400/60 text-amber-200 hover:bg-amber-500/30'
+            : 'bg-slate-900 border-slate-700 hover:border-amber-400 text-slate-200');
+      }
+
+      if (state.view === 'game') {
+        updateClipControlsUI();
+      }
+    }
+
+    function toggleChorusOnlyGlobal() {
+      playSfx('click');
+      if (state.mode === 'multi' && state.view !== 'home' && state.roomData) {
+        if (!state.isHost) {
+          showToast('多人房間中由房主統一設定是否只播副歌', 'warn');
+          return;
+        }
+        hostToggleChorus();
+        return;
+      }
+      state.chorusOnly = !state.chorusOnly;
+      safeSetStorage('sq_chorus_only', state.chorusOnly ? 'true' : 'false');
+      if (state.mode === 'quick' && state.roomData && state.roomData.settings) {
+        state.roomData.settings.chorusOnly = state.chorusOnly;
+      }
+      updateChorusOnlyUI();
+      showToast(state.chorusOnly ? '已開啟「只播副歌」：直接切入高潮精華段！' : '已切換為：從預覽前段開始播放', 'ok');
+      if (state.view === 'game' && !state.roundRevealed && state.currentTrackMeta && state.currentTrackMeta.previewUrl) {
+        playPreviewDuration(state.unlockedSec, false);
+      }
+    }
+
+    function handleInGameChorusToggle() {
+      toggleChorusOnlyGlobal();
+    }
+
     function setQuickRounds(n) {
       playSfx('click');
       state.quickRounds = n;
@@ -1993,6 +2393,62 @@
         b3.className = 'px-2.5 py-1 rounded-lg text-xs font-semibold border transition ' +
           (n === 3 ? 'bg-emerald-400 text-slate-950 border-emerald-300' : 'bg-slate-900 text-slate-300 border-slate-700 hover:border-slate-500');
       }
+    }
+
+    function renderQuickTimingUI() {
+      const clipInp = document.getElementById('quick-clip-input');
+      if (clipInp) clipInp.value = String(state.quickClipSec);
+      const clipBtns = document.querySelectorAll('.q-clip-btn');
+      clipBtns.forEach(function (b) {
+        const active = Number(b.getAttribute('data-clip')) === state.quickClipSec;
+        b.className = 'q-clip-btn px-2 py-0.5 rounded-md text-[11px] font-semibold border transition ' +
+          (active ? 'bg-emerald-400 text-slate-950 border-emerald-300' : 'bg-slate-900 text-slate-300 border-slate-700 hover:border-slate-500');
+      });
+
+      const timeInp = document.getElementById('quick-time-input');
+      if (timeInp) timeInp.value = String(state.quickRoundTime);
+      const timeBtns = document.querySelectorAll('.q-time-btn');
+      timeBtns.forEach(function (b) {
+        const active = Number(b.getAttribute('data-rtime')) === state.quickRoundTime;
+        b.className = 'q-time-btn px-2 py-0.5 rounded-md text-[11px] font-semibold border transition ' +
+          (active ? 'bg-indigo-400 text-slate-950 border-indigo-300' : 'bg-slate-900 text-slate-300 border-slate-700 hover:border-slate-500');
+      });
+    }
+
+    function setQuickClipSec(sec, silent) {
+      if (!silent) playSfx('click');
+      const clamped = clampClipSec(sec);
+      state.quickClipSec = clamped;
+      safeSetStorage('sq_clip_sec', String(clamped));
+      if (state.quickRoundTime < clamped && clamped >= 5) {
+        state.quickRoundTime = clampRoundTime(clamped);
+        safeSetStorage('sq_round_time', String(state.quickRoundTime));
+      }
+      renderQuickTimingUI();
+    }
+
+    function adjustQuickClipSec(delta) {
+      setQuickClipSec(state.quickClipSec + delta, false);
+    }
+
+    function onQuickClipInputChange(val) {
+      setQuickClipSec(val, false);
+    }
+
+    function setQuickRoundTime(sec, silent) {
+      if (!silent) playSfx('click');
+      const clamped = clampRoundTime(sec);
+      state.quickRoundTime = clamped;
+      safeSetStorage('sq_round_time', String(clamped));
+      renderQuickTimingUI();
+    }
+
+    function adjustQuickRoundTime(delta) {
+      setQuickRoundTime(state.quickRoundTime + delta, false);
+    }
+
+    function onQuickTimeInputChange(val) {
+      setQuickRoundTime(val, false);
     }
 
     function updateStatsUI() {
@@ -2069,7 +2525,7 @@
       if (pendingGestureReplay && state.view === 'game' && state.currentTrackMeta && state.currentTrackMeta.previewUrl) {
         pendingGestureReplay = false;
         setReplayButtonHighlight(false);
-        playPreviewDuration(state.roundRevealed ? 30 : state.unlockedSec);
+        playPreviewDuration(state.roundRevealed ? 30 : state.unlockedSec, state.roundRevealed);
         return;
       }
 
@@ -2111,6 +2567,9 @@
       const audio = document.getElementById('quiz-audio');
       if (audio) {
         audio.onerror = null;
+        audio.onloadedmetadata = null;
+        audio.onseeked = null;
+        audio.muted = state.muted;
         if (!mobileAudioUnlocking) {
           try { audio.pause(); } catch (e) {}
         }
@@ -2121,13 +2580,16 @@
       if (eq) eq.classList.add('hidden');
     }
 
-    function playPreviewDuration(durationSec) {
+    function playPreviewDuration(durationSec, forceFromStart) {
       const audio = document.getElementById('quiz-audio');
       if (!audio || !state.currentTrackMeta || !state.currentTrackMeta.previewUrl) return;
       if (clipStopTimer) { clearTimeout(clipStopTimer); clipStopTimer = null; }
       const myToken = ++activePlayToken;
       mobileAudioUnlocking = false;
-      audio.muted = state.muted;
+
+      const useChorus = !forceFromStart && isEffectiveChorusOnly();
+      const targetStartSec = useChorus ? CHORUS_START_SEC : 0;
+      const effectiveDurSec = useChorus ? Math.min(durationSec, CHORUS_MAX_LEN) : durationSec;
 
       try {
         const targetUrl = state.currentTrackMeta.previewUrl;
@@ -2137,6 +2599,9 @@
           if (streamErrorHandled || myToken !== activePlayToken) return;
           streamErrorHandled = true;
           audio.onerror = null;
+          audio.onloadedmetadata = null;
+          audio.onseeked = null;
+          audio.muted = state.muted;
           const meta = state.currentTrackMeta;
           // If an iTunes .m4a stream fails to decode on an Android/LINE WebView, fail over to Deezer 30s .mp3
           if (meta && meta.source === 'itunes' && meta.cleanTitle) {
@@ -2146,7 +2611,7 @@
               state.currentTrackMeta = dzBackup;
               const qCur = state.roomData && state.roomData.questions ? state.roomData.questions[state.currentRoundIndex] : null;
               if (qCur) itunesCache.set(qCur.songId, dzBackup);
-              playPreviewDuration(state.roundRevealed ? 30 : state.unlockedSec);
+              playPreviewDuration(state.roundRevealed ? 30 : state.unlockedSec, state.roundRevealed || !!forceFromStart);
               return;
             }
           }
@@ -2163,14 +2628,60 @@
         audio.onerror = function () {
           handleStreamBroken();
         };
+        audio.onloadedmetadata = null;
+        audio.onseeked = null;
+
+        let seekApplied = (targetStartSec <= 0);
+        const computeSafeStart = function () {
+          if (targetStartSec <= 0) return 0;
+          const totalDur = (Number.isFinite(audio.duration) && audio.duration > 6) ? audio.duration : 30;
+          return Math.min(targetStartSec, Math.max(0, totalDur - Math.max(3, effectiveDurSec)));
+        };
 
         const isNewSource = loadedAudioUrl !== targetUrl;
         if (isNewSource) {
           loadedAudioUrl = targetUrl;
+          if (targetStartSec > 0) {
+            // Mute briefly while metadata loads so 0.0s never blips before seeking to chorus at 10.0s
+            audio.muted = true;
+            audio.onloadedmetadata = function () {
+              if (myToken !== activePlayToken) return;
+              if (!seekApplied) {
+                seekApplied = true;
+                try { audio.currentTime = computeSafeStart(); } catch (e) {}
+              }
+              audio.muted = state.muted;
+            };
+          } else {
+            audio.muted = state.muted;
+          }
           audio.src = targetUrl;
+          try { audio.load(); } catch (e) {}
         } else if (audio.readyState >= 1) {
-          try { audio.currentTime = 0; } catch (e) {}
+          audio.muted = state.muted;
+          seekApplied = true;
+          try { audio.currentTime = computeSafeStart(); } catch (e) {}
+        } else if (targetStartSec > 0) {
+          audio.muted = true;
+          audio.onloadedmetadata = function () {
+            if (myToken !== activePlayToken) return;
+            if (!seekApplied) {
+              seekApplied = true;
+              try { audio.currentTime = computeSafeStart(); } catch (e) {}
+            }
+            audio.muted = state.muted;
+          };
+        } else {
+          audio.muted = state.muted;
         }
+
+        const armClipStopTimer = function () {
+          if (myToken !== activePlayToken) return;
+          if (clipStopTimer) clearTimeout(clipStopTimer);
+          clipStopTimer = setTimeout(function () {
+            if (myToken === activePlayToken) stopAudioPlayback();
+          }, effectiveDurSec * 1000);
+        };
 
         const attemptPlay = function (isRetry) {
           if (myToken !== activePlayToken) return;
@@ -2178,6 +2689,11 @@
           if (p && typeof p.then === 'function') {
             p.then(function () {
               if (myToken !== activePlayToken) return;
+              if (!seekApplied && audio.readyState >= 1) {
+                seekApplied = true;
+                try { audio.currentTime = computeSafeStart(); } catch (e) {}
+              }
+              audio.muted = state.muted;
               mobileAudioUnlocked = true;
               pendingGestureReplay = false;
               setReplayButtonHighlight(false);
@@ -2186,12 +2702,25 @@
               const titleEl = document.getElementById('audio-state-title');
               if (disc) disc.classList.remove('vinyl-paused');
               if (eq) eq.classList.remove('hidden');
-              if (titleEl && !state.roundRevealed) titleEl.textContent = '請聽音樂猜出正確歌曲！';
-              clipStopTimer = setTimeout(function () {
-                if (myToken === activePlayToken) stopAudioPlayback();
-              }, durationSec * 1000);
+              if (titleEl && !state.roundRevealed && state.view === 'game') {
+                titleEl.textContent = useChorus ? '🎤 副歌高潮播放中，請猜出正確歌曲！' : '請聽音樂猜出正確歌曲！';
+              }
+              if (audio.seeking) {
+                let armed = false;
+                const onDoneSeek = function () {
+                  if (armed || myToken !== activePlayToken) return;
+                  armed = true;
+                  audio.onseeked = null;
+                  armClipStopTimer();
+                };
+                audio.onseeked = onDoneSeek;
+                setTimeout(onDoneSeek, 850);
+              } else {
+                armClipStopTimer();
+              }
             }).catch(function (err) {
               if (myToken !== activePlayToken) return;
+              audio.muted = state.muted;
               const errName = (err && err.name) || '';
               if (errName === 'AbortError' && !isRetry) {
                 setTimeout(function () { attemptPlay(true); }, 160);
@@ -2218,7 +2747,9 @@
         };
 
         attemptPlay(false);
-      } catch (e) {}
+      } catch (e) {
+        audio.muted = state.muted;
+      }
     }
 
     async function replayCurrentClip() {
@@ -2234,7 +2765,7 @@
           const fresh = await fetchItunesTrack(song);
           if (fresh && fresh.previewUrl) {
             state.currentTrackMeta = fresh;
-            playPreviewDuration(state.roundRevealed ? 30 : state.unlockedSec);
+            playPreviewDuration(state.roundRevealed ? 30 : state.unlockedSec, state.roundRevealed);
             return;
           }
         }
@@ -2244,16 +2775,13 @@
         }
         return;
       }
-      playPreviewDuration(state.roundRevealed ? 30 : state.unlockedSec);
+      playPreviewDuration(state.roundRevealed ? 30 : state.unlockedSec, state.roundRevealed);
     }
 
     function extendAudioClip() {
       if (state.roundRevealed || state.mySelectedId !== null) return;
-      const curIdx = UNLOCK_TIERS.indexOf(state.unlockedSec);
-      const nextTier = curIdx >= 0 && curIdx < UNLOCK_TIERS.length - 1
-        ? UNLOCK_TIERS[curIdx + 1]
-        : 30;
-      if (state.unlockedSec >= 30) return;
+      const nextTier = getNextUnlockTier(state.unlockedSec);
+      if (!nextTier || state.unlockedSec >= 30) return;
 
       state.unlockedSec = nextTier;
       state.extendCount += 1;
@@ -2263,6 +2791,9 @@
     }
 
     function updateClipControlsUI() {
+      const chorusMode = isEffectiveChorusOnly();
+      const maxCap = chorusMode ? CHORUS_MAX_LEN : 30;
+      const dispSec = Math.min(maxCap, state.unlockedSec);
       const maxPts = Math.max(700, 1000 - state.extendCount * 40);
       const secLbl = document.getElementById('unlocked-sec-label');
       const ptsLbl = document.getElementById('max-pts-label');
@@ -2270,29 +2801,30 @@
       const extBtn = document.getElementById('btn-extend-clip');
       const extLbl = document.getElementById('btn-extend-label');
 
-      if (secLbl) secLbl.textContent = state.unlockedSec + ' 秒';
+      if (secLbl) secLbl.textContent = chorusMode ? (dispSec + ' 秒（副歌精華）') : (dispSec + ' 秒');
       if (ptsLbl) ptsLbl.textContent = String(maxPts);
-      if (repLbl) repLbl.textContent = '重播片段 (' + state.unlockedSec + 's)';
+      if (repLbl) repLbl.textContent = (chorusMode ? '重播副歌 (' : '重播片段 (') + dispSec + 's)';
 
-      const curIdx = UNLOCK_TIERS.indexOf(state.unlockedSec);
-      const hasNext = curIdx >= 0 && curIdx < UNLOCK_TIERS.length - 1 && !state.roundRevealed && state.mySelectedId === null;
+      const nextSec = getNextUnlockTier(dispSec);
+      const hasNext = nextSec !== null && !state.roundRevealed && state.mySelectedId === null;
       if (extBtn && extLbl) {
         if (hasNext) {
-          const nextSec = UNLOCK_TIERS[curIdx + 1];
           extBtn.disabled = false;
           extBtn.classList.remove('opacity-40', 'cursor-not-allowed');
           extLbl.textContent = '延長至 ' + nextSec + 's（-40 分）';
         } else {
           extBtn.disabled = true;
           extBtn.classList.add('opacity-40', 'cursor-not-allowed');
-          extLbl.textContent = state.unlockedSec >= 30 ? '已解鎖完整 30s' : '已鎖定作答';
+          extLbl.textContent = dispSec >= maxCap
+            ? (chorusMode ? '已播放完整副歌 (20s)' : '已播放完整 30s')
+            : '已鎖定作答';
         }
       }
     }
 
     function playFullPreviewOnReveal() {
       primeAudioElement();
-      playPreviewDuration(30);
+      playPreviewDuration(30, true);
     }
 
     function toggleMute() {
@@ -2384,9 +2916,10 @@
         rounds: totalRounds,
         quotaMode: state.quickQuotaMode,
         langCounts: Object.assign({}, state.quickLangCounts),
-        roundTime: 20,
-        initialClip: 3,
-        showArtist: state.showArtist
+        roundTime: clampRoundTime(state.quickRoundTime),
+        initialClip: clampClipSec(state.quickClipSec),
+        showArtist: state.showArtist,
+        chorusOnly: state.chorusOnly
       };
       const room = buildInitialRoomObject('SOLO', settings, state.quickBots);
       room.status = 'playing';
@@ -2396,6 +2929,7 @@
 
       switchView('game');
       updateShowArtistUI();
+      updateChorusOnlyUI();
       startRoundExecution(0);
     }
 
@@ -2424,9 +2958,10 @@
         langCounts: getTotalCustomCount(state.quickLangCounts) > 0
           ? Object.assign({}, state.quickLangCounts)
           : { zh: 6, en: 2, ja: 2, yue: 0, tw: 0, other: 0 },
-        roundTime: 20,
-        initialClip: 3,
-        showArtist: state.showArtist
+        roundTime: clampRoundTime(state.quickRoundTime),
+        initialClip: clampClipSec(state.quickClipSec),
+        showArtist: state.showArtist,
+        chorusOnly: state.chorusOnly
       };
       const room = buildInitialRoomObject(code, settings, 0);
       state.roomData = room;
@@ -2557,6 +3092,7 @@
       const room = state.roomData;
       if (!room) return;
       updateShowArtistUI();
+      updateChorusOnlyUI();
 
       if (room.status === 'lobby') {
         if (state.view !== 'lobby') switchView('lobby');
@@ -2638,13 +3174,51 @@
         artistSt.textContent = s.showArtist ? '歌名 ＋ 歌手一起顯示' : '只顯示歌名（純猜歌）';
         artistSt.className = 'text-[11px] mt-0.5 font-semibold ' + (s.showArtist ? 'text-indigo-300' : 'text-emerald-400');
       }
+      const chorusSt = document.getElementById('lobby-chorus-status');
+      if (chorusSt) {
+        chorusSt.textContent = s.chorusOnly ? '🎤 只播副歌高潮精華' : '🎵 從預覽前段起播';
+        chorusSt.className = 'text-[11px] mt-0.5 font-semibold ' + (s.chorusOnly ? 'text-amber-300' : 'text-slate-400');
+      }
 
       const rSel = document.getElementById('lobby-rounds-select');
-      const tSel = document.getElementById('lobby-time-select');
-      const cSel = document.getElementById('lobby-clip-select');
       if (rSel) { rSel.value = String(s.rounds || 10); rSel.disabled = !state.isHost; }
-      if (tSel) { tSel.value = String(s.roundTime || 20); tSel.disabled = !state.isHost; }
-      if (cSel) { cSel.value = String(s.initialClip || 3); cSel.disabled = !state.isHost; }
+
+      const curClip = clampClipSec(s.initialClip || 3);
+      const curTime = clampRoundTime(s.roundTime || 20);
+      const cInp = document.getElementById('lobby-clip-select');
+      const tInp = document.getElementById('lobby-time-select');
+      const cStep = document.getElementById('lobby-clip-host-stepper');
+      const tStep = document.getElementById('lobby-time-host-stepper');
+      const cGuest = document.getElementById('lobby-clip-guest-badge');
+      const tGuest = document.getElementById('lobby-time-guest-badge');
+      const cPreWrap = document.getElementById('lobby-clip-presets');
+      const tPreWrap = document.getElementById('lobby-time-presets');
+
+      if (cInp && document.activeElement !== cInp) cInp.value = String(curClip);
+      if (tInp && document.activeElement !== tInp) tInp.value = String(curTime);
+      if (cStep) cStep.style.display = state.isHost ? 'flex' : 'none';
+      if (tStep) tStep.style.display = state.isHost ? 'flex' : 'none';
+      if (cPreWrap) cPreWrap.style.display = state.isHost ? 'flex' : 'none';
+      if (tPreWrap) tPreWrap.style.display = state.isHost ? 'flex' : 'none';
+      if (cGuest) {
+        cGuest.textContent = curClip + ' 秒';
+        cGuest.style.display = state.isHost ? 'none' : 'inline-block';
+      }
+      if (tGuest) {
+        tGuest.textContent = curTime + ' 秒';
+        tGuest.style.display = state.isHost ? 'none' : 'inline-block';
+      }
+
+      document.querySelectorAll('.l-clip-btn').forEach(function (b) {
+        const active = Number(b.getAttribute('data-lclip')) === curClip;
+        b.className = 'l-clip-btn px-2 py-0.5 rounded text-[11px] font-semibold border transition ' +
+          (active ? 'bg-emerald-400 text-slate-950 border-emerald-300' : 'bg-slate-950 text-slate-300 border-slate-800 hover:border-slate-600');
+      });
+      document.querySelectorAll('.l-time-btn').forEach(function (b) {
+        const active = Number(b.getAttribute('data-ltime')) === curTime;
+        b.className = 'l-time-btn px-2 py-0.5 rounded text-[11px] font-semibold border transition ' +
+          (active ? 'bg-indigo-400 text-slate-950 border-indigo-300' : 'bg-slate-950 text-slate-300 border-slate-800 hover:border-slate-600');
+      });
 
       const qMode = s.quotaMode || 'custom';
       const lCounts = s.langCounts || { zh: 6, en: 2, ja: 2, yue: 0, tw: 0, other: 0 };
@@ -2701,7 +3275,9 @@
             : 'bg-slate-800 text-slate-400 cursor-not-allowed');
         startBtn.innerHTML = state.isHost ? '<span>全員開始猜歌！</span>' : '<span>等待房主開局...</span>';
       }
+      const chorusBtn = document.getElementById('lobby-chorus-btn');
       if (artistBtn) artistBtn.style.display = state.isHost ? 'inline-block' : 'none';
+      if (chorusBtn) chorusBtn.style.display = state.isHost ? 'inline-block' : 'none';
       if (botBtn) botBtn.style.display = state.isHost ? 'inline-block' : 'none';
       if (afkBtn) afkBtn.style.display = state.isHost ? 'inline-block' : 'none';
     }
@@ -2714,6 +3290,21 @@
       await patchRoomPath(state.roomCode, 'settings', { showArtist: next });
       renderLobbyUI();
       updateShowArtistUI();
+    }
+
+    async function hostToggleChorus() {
+      if (!state.isHost || !state.roomData) return;
+      const next = !state.roomData.settings.chorusOnly;
+      state.roomData.settings.chorusOnly = next;
+      state.chorusOnly = next;
+      safeSetStorage('sq_chorus_only', next ? 'true' : 'false');
+      await patchRoomPath(state.roomCode, 'settings', { chorusOnly: next });
+      renderLobbyUI();
+      updateChorusOnlyUI();
+      showToast(next ? '全房已切換為「只播副歌」高潮模式！' : '全房已切換為「從前段起播」模式', 'ok');
+      if (state.view === 'game' && !state.roundRevealed && state.currentTrackMeta && state.currentTrackMeta.previewUrl) {
+        playPreviewDuration(state.unlockedSec, false);
+      }
     }
 
     async function hostSetQuotaMode(mode) {
@@ -2750,21 +3341,63 @@
       renderLobbyUI();
     }
 
+    async function hostSetLobbyClip(sec) {
+      if (!state.isHost || !state.roomData) return;
+      playSfx('click');
+      const clamped = clampClipSec(sec);
+      state.roomData.settings.initialClip = clamped;
+      if ((Number(state.roomData.settings.roundTime) || 20) < clamped && clamped >= 5) {
+        state.roomData.settings.roundTime = clampRoundTime(clamped);
+      }
+      const cInp = document.getElementById('lobby-clip-select');
+      const tInp = document.getElementById('lobby-time-select');
+      if (cInp) cInp.value = String(state.roomData.settings.initialClip);
+      if (tInp) tInp.value = String(state.roomData.settings.roundTime);
+      await hostUpdateSettings();
+      renderLobbyUI();
+    }
+
+    async function hostAdjustLobbyClip(delta) {
+      if (!state.isHost || !state.roomData) return;
+      const cur = clampClipSec(state.roomData.settings.initialClip || 3);
+      await hostSetLobbyClip(cur + delta);
+    }
+
+    async function hostSetLobbyTime(sec) {
+      if (!state.isHost || !state.roomData) return;
+      playSfx('click');
+      const clamped = clampRoundTime(sec);
+      state.roomData.settings.roundTime = clamped;
+      const tInp = document.getElementById('lobby-time-select');
+      if (tInp) tInp.value = String(clamped);
+      await hostUpdateSettings();
+      renderLobbyUI();
+    }
+
+    async function hostAdjustLobbyTime(delta) {
+      if (!state.isHost || !state.roomData) return;
+      const cur = clampRoundTime(state.roomData.settings.roundTime || 20);
+      await hostSetLobbyTime(cur + delta);
+    }
+
     async function hostUpdateSettings() {
       if (!state.isHost || !state.roomData) return;
       const rSel = document.getElementById('lobby-rounds-select');
-      const tSel = document.getElementById('lobby-time-select');
-      const cSel = document.getElementById('lobby-clip-select');
+      const tInp = document.getElementById('lobby-time-select');
+      const cInp = document.getElementById('lobby-clip-select');
       const curS = state.roomData.settings || {};
       const qMode = curS.quotaMode || 'custom';
       const lCounts = curS.langCounts || { zh: 6, en: 2, ja: 2, yue: 0, tw: 0, other: 0 };
+      const nextClip = clampClipSec(cInp ? cInp.value : (curS.initialClip || 3));
+      const nextTime = clampRoundTime(tInp ? tInp.value : (curS.roundTime || 20));
       const updated = {
         rounds: qMode === 'custom' ? getTotalCustomCount(lCounts) : Number(rSel ? rSel.value : 10),
         quotaMode: qMode,
         langCounts: lCounts,
-        roundTime: Number(tSel ? tSel.value : 20),
-        initialClip: Number(cSel ? cSel.value : 3),
-        showArtist: !!curS.showArtist
+        roundTime: nextTime,
+        initialClip: nextClip,
+        showArtist: !!curS.showArtist,
+        chorusOnly: !!curS.chorusOnly
       };
       state.roomData.settings = updated;
       await patchRoomPath(state.roomCode, 'settings', updated);
@@ -2894,8 +3527,8 @@
       state.mySelectedId = null;
       state.roundRevealed = false;
       state.extendCount = 0;
-      state.unlockedSec = (room.settings && room.settings.initialClip) ? Number(room.settings.initialClip) : 3;
-      state.roundDuration = (room.settings && room.settings.roundTime) ? Number(room.settings.roundTime) : 20;
+      state.unlockedSec = clampClipSec((room.settings && room.settings.initialClip) ? room.settings.initialClip : 3);
+      state.roundDuration = clampRoundTime((room.settings && room.settings.roundTime) ? room.settings.roundTime : 20);
       state.currentTrackMeta = null;
 
       // Reset round answers in quick mode or when host starts round
@@ -2949,21 +3582,68 @@
       }
       renderLiveLeaderboard();
 
-      let trackInfo = await fetchItunesTrack(song);
+      let trackInfo = null;
+      // Layer 0: If multiplayer host already embedded previewUrl into room.questions[roundIdx], play with 0 API calls!
+      if (q.previewUrl && (q.previewSource === 'itunes' || (q.previewTs && (Date.now() - q.previewTs < 600000)))) {
+        const meta = getCleanSongSearchMeta(song);
+        trackInfo = {
+          previewUrl: q.previewUrl,
+          artwork: q.artwork || '',
+          trackViewUrl: '',
+          source: q.previewSource || 'itunes',
+          cleanTitle: meta.cleanTitle,
+          primaryArtist: meta.primaryArtist,
+          artistTokens: meta.artistTokens
+        };
+        itunesCache.set(song.id, trackInfo);
+        if (trackInfo.source === 'itunes') {
+          saveLocalTrackEntry(song.id, trackInfo.previewUrl, trackInfo.artwork);
+        }
+      } else {
+        trackInfo = await fetchItunesTrack(song);
+      }
       if (state.currentRoundIndex !== roundIdx || state.currentQuestionSongId !== q.songId) return;
 
-      // On mobile non-host, if a transient cellular packet dropped, retry once cleanly
+      // If host resolved trackInfo in multiplayer and question doesn't carry previewUrl yet, sync it to Firebase for mobile guests!
+      if (trackInfo && trackInfo.previewUrl && state.mode === 'multi' && state.isHost && !q.previewUrl) {
+        q.previewUrl = trackInfo.previewUrl;
+        q.artwork = trackInfo.artwork || '';
+        q.previewSource = trackInfo.source || 'itunes';
+        q.previewTs = Date.now();
+        patchRoomPath(state.roomCode, 'questions/' + roundIdx, q).catch(function () {});
+      }
+
+      // On mobile non-host, if host is still resolving or a cellular packet dropped, re-check room state + cloud cache once
       if (!trackInfo && !state.isHost && attempt === 0) {
-        await new Promise(function (r) { setTimeout(r, 250); });
-        itunesCache.delete(song.id);
-        trackInfo = await fetchItunesTrack(song);
+        await new Promise(function (r) { setTimeout(r, 450); });
+        if (state.mode === 'multi' && state.roomCode) {
+          const freshRoom = await readRoomState(state.roomCode);
+          const rq = freshRoom && freshRoom.questions ? freshRoom.questions[roundIdx] : null;
+          if (rq && rq.previewUrl && rq.songId === q.songId) {
+            const meta = getCleanSongSearchMeta(song);
+            trackInfo = {
+              previewUrl: rq.previewUrl,
+              artwork: rq.artwork || '',
+              trackViewUrl: '',
+              source: rq.previewSource || 'itunes',
+              cleanTitle: meta.cleanTitle,
+              primaryArtist: meta.primaryArtist,
+              artistTokens: meta.artistTokens
+            };
+            itunesCache.set(song.id, trackInfo);
+          }
+        }
+        if (!trackInfo) {
+          itunesCache.delete(song.id);
+          trackInfo = await fetchItunesTrack(song);
+        }
         if (state.currentRoundIndex !== roundIdx || state.currentQuestionSongId !== q.songId) return;
       }
 
       if (!trackInfo && externalMusicReachable !== false && attempt < 3 && state.isHost) {
-        await new Promise(function (r) { setTimeout(r, 150); });
+        await new Promise(function (r) { setTimeout(r, 250); });
         if (state.currentRoundIndex !== roundIdx) return;
-        const replacement = generateSingleReplacementQuestion(song.l);
+        const replacement = generateSingleReplacementQuestion(song.l, true);
         room.questions[roundIdx] = replacement;
         if (state.mode === 'multi') await writeRoomState(state.roomCode, room);
         startRoundExecution(roundIdx, attempt + 1);
@@ -2972,9 +3652,10 @@
 
       renderOptionCards();
       state.currentTrackMeta = trackInfo;
+      updateChorusOnlyUI();
       if (titleEl) {
         if (trackInfo) {
-          titleEl.textContent = '請聽音樂猜出正確歌曲！';
+          titleEl.textContent = isEffectiveChorusOnly() ? '🎤 副歌高潮播放中，請猜出正確歌曲！' : '請聽音樂猜出正確歌曲！';
         } else if (externalMusicReachable === false) {
           titleEl.textContent = '預覽視窗限制外部音樂連線 — 下載網頁用瀏覽器開啟或部署上線即可播放音樂！';
         } else {
@@ -2982,28 +3663,36 @@
         }
       }
 
-      // Background pre-fetch & pre-verify NEXT round's audio 2.2s later so transitions are 0ms and never hit dead tracks
+      // Background pre-fetch & pre-verify NEXT round's audio 2.5s later + embed previewUrl for instant 0ms transition
       setTimeout(async function () {
         if (state.view !== 'game' || state.currentRoundIndex !== roundIdx || !state.roomData) return;
         const nextIdx = roundIdx + 1;
         if (!state.roomData.questions || !state.roomData.questions[nextIdx]) return;
         let nextQ = state.roomData.questions[nextIdx];
+        if (nextQ.previewUrl) return;
         let nextSong = getSongById(nextQ.songId);
         let preInfo = await fetchItunesTrack(nextSong);
         if (!preInfo && state.isHost) {
           for (let tries = 0; tries < 3 && !preInfo; tries++) {
-            await new Promise(function (r) { setTimeout(r, 300); });
+            await new Promise(function (r) { setTimeout(r, 400); });
             if (state.view !== 'game' || !state.roomData) return;
-            const rep = generateSingleReplacementQuestion(nextSong.l);
+            const rep = generateSingleReplacementQuestion(nextSong.l, true);
             state.roomData.questions[nextIdx] = rep;
+            nextQ = rep;
             nextSong = getSongById(rep.songId);
             preInfo = await fetchItunesTrack(nextSong);
-            if (preInfo && state.mode === 'multi') {
-              await patchRoomPath(state.roomCode, 'questions/' + nextIdx, rep);
-            }
           }
         }
-      }, 2200);
+        if (preInfo && preInfo.previewUrl && state.roomData && state.roomData.questions && state.roomData.questions[nextIdx]) {
+          state.roomData.questions[nextIdx].previewUrl = preInfo.previewUrl;
+          state.roomData.questions[nextIdx].artwork = preInfo.artwork || '';
+          state.roomData.questions[nextIdx].previewSource = preInfo.source || 'itunes';
+          state.roomData.questions[nextIdx].previewTs = Date.now();
+          if (state.mode === 'multi' && state.isHost) {
+            patchRoomPath(state.roomCode, 'questions/' + nextIdx, state.roomData.questions[nextIdx]).catch(function () {});
+          }
+        }
+      }, 2500);
 
       // Start countdown & audio clip
       state.roundDeadline = Date.now() + state.roundDuration * 1000;
@@ -3042,7 +3731,9 @@
       if (!room || !state.isHost) return;
       Object.values(room.players).forEach(function (p) {
         if (!p.isBot) return;
-        const delayMs = 2200 + Math.random() * (state.roundDuration * 620);
+        const minBotMs = Math.min(2000, Math.round(state.roundDuration * 260));
+        const maxWindowMs = Math.max(800, state.roundDuration * 1000 - minBotMs - 450);
+        const delayMs = minBotMs + Math.random() * (maxWindowMs * 0.78);
         const timer = setTimeout(async function () {
           if (state.roundRevealed || !state.roomData) return;
           const isRight = Math.random() < (p.skill || 0.72);
@@ -3358,7 +4049,7 @@
       }
       const curQ = state.roomData.questions[state.currentRoundIndex];
       const curLang = curQ ? getSongById(curQ.songId).l : null;
-      const replacement = generateSingleReplacementQuestion(curLang);
+      const replacement = generateSingleReplacementQuestion(curLang, !!isAutoSkip);
       state.roomData.questions[state.currentRoundIndex] = replacement;
       Object.keys(state.roomData.players).forEach(function (pid) {
         state.roomData.players[pid].answerId = null;
@@ -3603,9 +4294,99 @@
       showToast('已切換回本機多分頁同步測試模式', 'ok');
     }
 
+    let cloudWarmerActive = false;
+    let cloudIndexFetched = false;
+
+    function updateCloudCacheBadgeUI() {
+      const badge = document.getElementById('cloud-cache-badge');
+      if (!badge) return;
+      if (!state.firebaseUrl) {
+        badge.textContent = '本機已快取 ' + cloudCachedSongIds.size + ' 首';
+        return;
+      }
+      badge.textContent = '雲端已快取 ' + cloudCachedSongIds.size + ' / ' + state.songs.length + ' 首';
+    }
+
+    async function refreshCloudCacheIndex() {
+      updateCloudCacheBadgeUI();
+      if (!state.firebaseUrl) return;
+      try {
+        const res = await fetch(state.firebaseUrl + '/trackCache.json?shallow=true');
+        if (res.ok) {
+          const obj = await res.json();
+          if (obj && typeof obj === 'object') {
+            Object.keys(obj).forEach(function (k) {
+              const sid = Number(k);
+              if (sid) cloudCachedSongIds.add(sid);
+            });
+          }
+          cloudIndexFetched = true;
+          updateCloudCacheBadgeUI();
+        }
+      } catch (e) {}
+    }
+
+    async function toggleCloudCacheWarmer() {
+      const btn = document.getElementById('btn-cloud-warmer');
+      const st = document.getElementById('cloud-warmer-status');
+      if (cloudWarmerActive) {
+        cloudWarmerActive = false;
+        if (btn) btn.textContent = '⚡ 繼續預存雲端音檔';
+        if (st) st.textContent = '已暫停預存。目前已快取 ' + cloudCachedSongIds.size + ' 首歌曲音檔至雲端，手機隨時可秒播！';
+        return;
+      }
+      if (!state.firebaseUrl) {
+        showToast('請先連接 Firebase 雲端資料庫再進行跨裝置雲端音檔預存', 'warn');
+        return;
+      }
+      cloudWarmerActive = true;
+      if (btn) btn.textContent = '⏸ 暫停雲端預存';
+      if (!cloudIndexFetched) {
+        await refreshCloudCacheIndex();
+      }
+      const uncached = shuffleArray(state.songs.filter(function (s) {
+        return !cloudCachedSongIds.has(s.id);
+      }));
+      if (uncached.length === 0) {
+        cloudWarmerActive = false;
+        if (btn) btn.textContent = '✅ 全庫音檔已雲端快取';
+        if (st) st.textContent = '太棒了！全部題庫音檔皆已存入 Firebase 雲端，手機與電腦皆可 0 延遲秒播！';
+        return;
+      }
+
+      let syncedThisRun = 0;
+      for (let i = 0; i < uncached.length; i++) {
+        if (!cloudWarmerActive) break;
+        // Pause politely while user is actively playing a round
+        while (cloudWarmerActive && state.view === 'game') {
+          await new Promise(function (r) { setTimeout(r, 2000); });
+        }
+        if (!cloudWarmerActive) break;
+        const song = uncached[i];
+        if (cloudCachedSongIds.has(song.id)) continue;
+        if (st) {
+          st.textContent = '正在同步第 ' + (syncedThisRun + 1) + ' 首：「' + song.t + ' - ' + song.a + '」至 Firebase 雲端（安全限速每 3.6 秒 1 首，隨時可開始遊戲）...';
+        }
+        const info = await fetchItunesTrack(song, false);
+        if (info && info.source === 'itunes') {
+          syncedThisRun++;
+          updateCloudCacheBadgeUI();
+        }
+        // Polite 3.6s spacing (~16 req/min) stays strictly under Apple's 20 req/min rate limit
+        await new Promise(function (r) { setTimeout(r, 3600); });
+      }
+
+      if (cloudWarmerActive) {
+        cloudWarmerActive = false;
+        if (btn) btn.textContent = '✅ 預存完成';
+        if (st) st.textContent = '本次預存完成！目前雲端共快取 ' + cloudCachedSongIds.size + ' 首歌曲音檔。';
+      }
+    }
+
     function openLibraryModal() {
       const modal = document.getElementById('modal-library');
       if (modal) modal.classList.remove('hidden');
+      refreshCloudCacheIndex();
       renderLibraryList();
     }
 
@@ -3719,7 +4500,7 @@
         return;
       }
       state.currentTrackMeta = info;
-      playPreviewDuration(30);
+      playPreviewDuration(30, true);
     }
 
     function handleNavHome() {
@@ -3778,10 +4559,14 @@
 
       setQuickRounds(10);
       setQuickBots(3);
+      renderQuickTimingUI();
       renderQuickQuotaUI();
+      hydrateLocalTrackCache();
       updateStatsUI();
       updateShowArtistUI();
+      updateChorusOnlyUI();
       updateFirebaseStatusUI();
+      refreshCloudCacheIndex();
       refreshIcons();
 
       // Auto-fill room code if opened via invite hash (#room=XXXXXX)
