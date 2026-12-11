@@ -55,7 +55,7 @@
 <body class="bg-studio min-h-screen flex flex-col selection:bg-indigo-500/30">
 
   <!-- Hidden Shared HTML5 Audio Element (unlocked on user gesture for mobile & LINE in-app browsers) -->
-  <audio id="quiz-audio" preload="auto"></audio>
+  <audio id="quiz-audio" preload="auto" playsinline webkit-playsinline></audio>
 
   <!-- Toast Container -->
   <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
@@ -1271,19 +1271,22 @@
           if (done) return;
           done = true;
           clearTimeout(timer);
-          try { delete window[cbName]; } catch (e) { window[cbName] = undefined; }
+          // Keep no-op briefly so late mobile script arrival never throws ReferenceError
+          window[cbName] = function () {};
+          setTimeout(function () {
+            try { delete window[cbName]; } catch (e) { window[cbName] = undefined; }
+          }, 5000);
           if (script && script.parentNode) script.parentNode.removeChild(script);
           resolve(val);
         };
-        const timer = setTimeout(function () { finish(null); }, timeoutMs || 4200);
+        const timer = setTimeout(function () { finish(null); }, timeoutMs || 2800);
         window[cbName] = function (data) { finish(data); };
         try {
           script = document.createElement('script');
           script.async = true;
-          script.referrerPolicy = 'no-referrer';
           script.onerror = function () { finish(null); };
           script.src = url + (url.indexOf('?') !== -1 ? '&' : '?') + 'callback=' + cbName;
-          document.head.appendChild(script);
+          (document.body || document.head || document.documentElement).appendChild(script);
         } catch (err) {
           finish(null);
         }
@@ -1292,34 +1295,54 @@
 
     let externalMusicReachable = null; // null = unknown, true = reachable, false = blocked by preview container
 
-    async function fetchItunesJson(paramsObj) {
+    function fetchItunesJson(paramsObj) {
       const qs = new URLSearchParams(paramsObj);
       const baseUrl = 'https://itunes.apple.com/search?' + qs.toString();
-      // Layer 1: Standard fetch with ONLY official iTunes parameter keys
-      if (window.location.protocol !== 'file:') {
-        try {
-          const ctrl = new AbortController();
-          const timer = setTimeout(function () { ctrl.abort(); }, 3200);
-          const res = await fetch(baseUrl, { signal: ctrl.signal });
-          clearTimeout(timer);
-          if (res.ok) {
-            const data = await res.json();
-            if (data && Array.isArray(data.results)) {
-              externalMusicReachable = true;
-              return data;
-            }
+
+      if (window.location.protocol === 'file:') {
+        return jsonpRequest(baseUrl, 2800).then(function (d) {
+          if (d && Array.isArray(d.results)) {
+            externalMusicReachable = true;
+            return d;
           }
-        } catch (err) {
-          // Fall through to official JSONP callback parameter
-        }
+          return null;
+        });
       }
-      // Layer 2: Official iTunes `callback` JSONP parameter (works on file:// and across domains, unique callback name avoids stale edge cache!)
-      const jpData = await jsonpRequest(baseUrl, 3500);
-      if (jpData && Array.isArray(jpData.results)) {
-        externalMusicReachable = true;
-        return jpData;
-      }
-      return null;
+
+      // Race JSONP + Fetch concurrently so mobile browsers never get stuck on CORS cache mismatches or script blockers
+      return new Promise(function (resolve) {
+        let settled = false;
+        let pending = 2;
+        const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const fetchTimer = setTimeout(function () {
+          if (ctrl) { try { ctrl.abort(); } catch (e) {} }
+        }, 2400);
+
+        const onCandidate = function (data) {
+          if (settled) return;
+          if (data && Array.isArray(data.results)) {
+            settled = true;
+            clearTimeout(fetchTimer);
+            if (ctrl) { try { ctrl.abort(); } catch (e) {} }
+            externalMusicReachable = true;
+            resolve(data);
+            return;
+          }
+          pending -= 1;
+          if (pending <= 0 && !settled) {
+            settled = true;
+            clearTimeout(fetchTimer);
+            resolve(null);
+          }
+        };
+
+        jsonpRequest(baseUrl, 2800).then(onCandidate).catch(function () { onCandidate(null); });
+
+        fetch(baseUrl, ctrl ? { signal: ctrl.signal } : undefined)
+          .then(function (res) { return res.ok ? res.json() : null; })
+          .then(onCandidate)
+          .catch(function () { onCandidate(null); });
+      });
     }
 
     function pickBestItunesCandidate(results, cleanTitle, artistTokens, requireArtist) {
@@ -1373,17 +1396,20 @@
     }
 
     async function fetchDeezerFallback(cleanTitle, primaryArtist, artistTokens) {
-      // Layer 3: Deezer Public Search API via JSONP (50 req/5s quota, free 30s MP3 previews, zero CORS issues)
-      const queries = [
+      // Layer 3: Deezer Public Search API via JSONP (free 30s MP3 previews, universal Android/iOS support)
+      const simpTitle = foldTradToSimp(cleanTitle);
+      const rawQueries = [
         cleanTitle + ' ' + primaryArtist,
+        simpTitle !== cleanTitle ? (simpTitle + ' ' + foldTradToSimp(primaryArtist)) : '',
         cleanTitle
-      ];
+      ].filter(Boolean);
+      const queries = Array.from(new Set(rawQueries));
       const normTitle = normalizeMatchStr(cleanTitle);
       const badKeywords = /karaoke|instrumental|伴奏|tribute|ringtone/i;
 
       for (let qIdx = 0; qIdx < queries.length; qIdx++) {
         const url = 'https://api.deezer.com/search?q=' + encodeURIComponent(queries[qIdx]) + '&limit=12&output=jsonp';
-        const data = await jsonpRequest(url, 4000);
+        const data = await jsonpRequest(url, 2600);
         if (!data || !Array.isArray(data.data) || data.data.length === 0) continue;
 
         let best = null;
@@ -1587,6 +1613,7 @@
 
       // Active round runtime
       currentRoundIndex: 0,
+      currentQuestionSongId: null,
       questions: [], // [{ songId, optionIds: [id1,id2,id3,id4] }]
       unlockedSec: 3,
       extendCount: 0,
@@ -2010,8 +2037,26 @@
     }
 
     // =========================================================================
-    // 8. AUDIO UNLOCK & SONGLA CLIP PLAYBACK ENGINE
+    // 8. AUDIO UNLOCK & SONGLA CLIP PLAYBACK ENGINE (iOS / Android / LINE Ready)
     // =========================================================================
+    const SILENT_WAV_URI = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
+    let mobileAudioUnlocked = false;
+    let mobileAudioUnlocking = false;
+    let loadedAudioUrl = '';
+    let activePlayToken = 0;
+    let roundAutoSkipCount = 0;
+    let pendingGestureReplay = false;
+
+    function setReplayButtonHighlight(highlight) {
+      const btn = document.getElementById('btn-replay-clip');
+      if (!btn) return;
+      if (highlight) {
+        btn.classList.add('ring-2', 'ring-amber-300', 'animate-pulse');
+      } else {
+        btn.classList.remove('ring-2', 'ring-amber-300', 'animate-pulse');
+      }
+    }
+
     function primeAudioElement() {
       const audio = document.getElementById('quiz-audio');
       if (!audio) return;
@@ -2019,14 +2064,56 @@
       try {
         if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
       } catch (e) {}
+
+      // If a round already loaded audio while waiting for mobile user's first tap (e.g. QR auto-join), play immediately!
+      if (pendingGestureReplay && state.view === 'game' && state.currentTrackMeta && state.currentTrackMeta.previewUrl) {
+        pendingGestureReplay = false;
+        setReplayButtonHighlight(false);
+        playPreviewDuration(state.roundRevealed ? 30 : state.unlockedSec);
+        return;
+      }
+
+      // Unlock HTML5 <audio> element synchronously inside user tap gesture for iOS Safari / Android / LINE WebView
+      if (!mobileAudioUnlocked && !mobileAudioUnlocking && !loadedAudioUrl) {
+        mobileAudioUnlocking = true;
+        try {
+          audio.src = SILENT_WAV_URI;
+          const p = audio.play();
+          if (p && typeof p.then === 'function') {
+            p.then(function () {
+              mobileAudioUnlocked = true;
+              mobileAudioUnlocking = false;
+            }).catch(function () {
+              mobileAudioUnlocking = false;
+            });
+          } else {
+            mobileAudioUnlocked = true;
+            mobileAudioUnlocking = false;
+          }
+        } catch (e) {
+          mobileAudioUnlocking = false;
+        }
+      }
     }
 
+    // Unlock audio automatically on the very first touchend or click (WebKit/Blink media-activation gestures)
+    ['touchend', 'click'].forEach(function (evtName) {
+      document.addEventListener(evtName, function () {
+        if (!mobileAudioUnlocked || pendingGestureReplay) {
+          primeAudioElement();
+        }
+      }, { passive: true });
+    });
+
     function stopAudioPlayback() {
+      activePlayToken += 1;
       if (clipStopTimer) { clearTimeout(clipStopTimer); clipStopTimer = null; }
       const audio = document.getElementById('quiz-audio');
       if (audio) {
         audio.onerror = null;
-        try { audio.pause(); } catch (e) {}
+        if (!mobileAudioUnlocking) {
+          try { audio.pause(); } catch (e) {}
+        }
       }
       const disc = document.getElementById('vinyl-disc');
       const eq = document.getElementById('audio-eq-pill');
@@ -2038,39 +2125,23 @@
       const audio = document.getElementById('quiz-audio');
       if (!audio || !state.currentTrackMeta || !state.currentTrackMeta.previewUrl) return;
       if (clipStopTimer) { clearTimeout(clipStopTimer); clipStopTimer = null; }
+      const myToken = ++activePlayToken;
+      mobileAudioUnlocking = false;
       audio.muted = state.muted;
+
       try {
         const targetUrl = state.currentTrackMeta.previewUrl;
-        const startClip = function () {
-          try { audio.currentTime = 0; } catch (e) {}
-          const p = audio.play();
-          if (p && typeof p.then === 'function') {
-            p.then(function () {
-              const disc = document.getElementById('vinyl-disc');
-              const eq = document.getElementById('audio-eq-pill');
-              const titleEl = document.getElementById('audio-state-title');
-              if (disc) disc.classList.remove('vinyl-paused');
-              if (eq) eq.classList.remove('hidden');
-              if (titleEl && !state.roundRevealed) titleEl.textContent = '請聽音樂猜出正確歌曲！';
-              clipStopTimer = setTimeout(function () {
-                stopAudioPlayback();
-              }, durationSec * 1000);
-            }).catch(function (err) {
-              const titleEl = document.getElementById('audio-state-title');
-              if (err && err.name === 'NotAllowedError') {
-                if (titleEl) titleEl.textContent = '請點一下下方「重播片段」按鈕啟動音訊';
-              } else {
-                if (titleEl) titleEl.textContent = '音訊串流重新載入中，請再點一次重播或換一題';
-              }
-            });
-          }
-        };
 
-        audio.onerror = async function () {
+        let streamErrorHandled = false;
+        const handleStreamBroken = async function () {
+          if (streamErrorHandled || myToken !== activePlayToken) return;
+          streamErrorHandled = true;
           audio.onerror = null;
           const meta = state.currentTrackMeta;
+          // If an iTunes .m4a stream fails to decode on an Android/LINE WebView, fail over to Deezer 30s .mp3
           if (meta && meta.source === 'itunes' && meta.cleanTitle) {
             const dzBackup = await fetchDeezerFallback(meta.cleanTitle, meta.primaryArtist || '', meta.artistTokens || []);
+            if (myToken !== activePlayToken) return;
             if (dzBackup && dzBackup.previewUrl) {
               state.currentTrackMeta = dzBackup;
               const qCur = state.roomData && state.roomData.questions ? state.roomData.questions[state.currentRoundIndex] : null;
@@ -2079,16 +2150,74 @@
               return;
             }
           }
-          if (!state.roundRevealed && (state.mode === 'quick' || state.isHost)) {
-            handleSkipBrokenTrack();
+          // Cap automatic skips to at most 2 per round so mobile never enters an infinite reload loop
+          if (!state.roundRevealed && (state.mode === 'quick' || state.isHost) && roundAutoSkipCount < 2) {
+            roundAutoSkipCount += 1;
+            handleSkipBrokenTrack(true);
+          } else {
+            const titleEl = document.getElementById('audio-state-title');
+            if (titleEl) titleEl.textContent = '此曲音檔在目前瀏覽器無法播放，請點「換一題」';
           }
         };
 
-        if (audio.src !== targetUrl) {
+        audio.onerror = function () {
+          handleStreamBroken();
+        };
+
+        const isNewSource = loadedAudioUrl !== targetUrl;
+        if (isNewSource) {
+          loadedAudioUrl = targetUrl;
           audio.src = targetUrl;
-          audio.load();
+        } else if (audio.readyState >= 1) {
+          try { audio.currentTime = 0; } catch (e) {}
         }
-        startClip();
+
+        const attemptPlay = function (isRetry) {
+          if (myToken !== activePlayToken) return;
+          const p = audio.play();
+          if (p && typeof p.then === 'function') {
+            p.then(function () {
+              if (myToken !== activePlayToken) return;
+              mobileAudioUnlocked = true;
+              pendingGestureReplay = false;
+              setReplayButtonHighlight(false);
+              const disc = document.getElementById('vinyl-disc');
+              const eq = document.getElementById('audio-eq-pill');
+              const titleEl = document.getElementById('audio-state-title');
+              if (disc) disc.classList.remove('vinyl-paused');
+              if (eq) eq.classList.remove('hidden');
+              if (titleEl && !state.roundRevealed) titleEl.textContent = '請聽音樂猜出正確歌曲！';
+              clipStopTimer = setTimeout(function () {
+                if (myToken === activePlayToken) stopAudioPlayback();
+              }, durationSec * 1000);
+            }).catch(function (err) {
+              if (myToken !== activePlayToken) return;
+              const errName = (err && err.name) || '';
+              if (errName === 'AbortError' && !isRetry) {
+                setTimeout(function () { attemptPlay(true); }, 160);
+                return;
+              }
+              if (errName === 'NotSupportedError') {
+                handleStreamBroken();
+                return;
+              }
+              const titleEl = document.getElementById('audio-state-title');
+              if (errName === 'NotAllowedError') {
+                pendingGestureReplay = true;
+                setReplayButtonHighlight(true);
+                if (titleEl) titleEl.textContent = '📱 請點一下下方「重播片段」或畫面任一處開啟手機聲音！';
+              } else if (!isRetry) {
+                setTimeout(function () { attemptPlay(true); }, 220);
+              } else {
+                pendingGestureReplay = true;
+                setReplayButtonHighlight(true);
+                if (titleEl) titleEl.textContent = '請點一下「重播片段」播放此題音樂';
+              }
+            });
+          }
+        };
+
+        attemptPlay(false);
       } catch (e) {}
     }
 
@@ -2433,11 +2562,13 @@
         if (state.view !== 'lobby') switchView('lobby');
         renderLobbyUI();
       } else if (room.status === 'playing') {
+        const remoteRound = room.currentRound || 0;
+        const remoteSongId = (room.questions && room.questions[remoteRound]) ? room.questions[remoteRound].songId : null;
         if (state.view !== 'game') {
           switchView('game');
-          startRoundExecution(room.currentRound || 0);
-        } else if ((room.currentRound || 0) !== state.currentRoundIndex) {
-          startRoundExecution(room.currentRound || 0);
+          startRoundExecution(remoteRound);
+        } else if (remoteRound !== state.currentRoundIndex || (remoteSongId && state.currentQuestionSongId && remoteSongId !== state.currentQuestionSongId)) {
+          startRoundExecution(remoteRound);
         } else {
           if (room.roundRevealed && !state.roundRevealed) {
             revealCurrentRound(false);
@@ -2777,7 +2908,13 @@
       }
 
       // Reset UI elements for new round
+      if (attempt === 0) {
+        roundAutoSkipCount = 0;
+      }
+      pendingGestureReplay = false;
+      setReplayButtonHighlight(false);
       const q = room.questions[roundIdx];
+      state.currentQuestionSongId = q.songId;
       const song = getSongById(q.songId);
 
       const roundBadge = document.getElementById('game-round-badge');
@@ -2812,11 +2949,19 @@
       }
       renderLiveLeaderboard();
 
-      const trackInfo = await fetchItunesTrack(song);
-      if (state.currentRoundIndex !== roundIdx) return;
+      let trackInfo = await fetchItunesTrack(song);
+      if (state.currentRoundIndex !== roundIdx || state.currentQuestionSongId !== q.songId) return;
 
-      if (!trackInfo && externalMusicReachable !== false && attempt < 5 && state.isHost) {
-        await new Promise(function (r) { setTimeout(r, 220); });
+      // On mobile non-host, if a transient cellular packet dropped, retry once cleanly
+      if (!trackInfo && !state.isHost && attempt === 0) {
+        await new Promise(function (r) { setTimeout(r, 250); });
+        itunesCache.delete(song.id);
+        trackInfo = await fetchItunesTrack(song);
+        if (state.currentRoundIndex !== roundIdx || state.currentQuestionSongId !== q.songId) return;
+      }
+
+      if (!trackInfo && externalMusicReachable !== false && attempt < 3 && state.isHost) {
+        await new Promise(function (r) { setTimeout(r, 150); });
         if (state.currentRoundIndex !== roundIdx) return;
         const replacement = generateSingleReplacementQuestion(song.l);
         room.questions[roundIdx] = replacement;
@@ -3201,12 +3346,16 @@
       startRoundExecution(nextIdx);
     }
 
-    async function handleSkipBrokenTrack() {
+    async function handleSkipBrokenTrack(isAutoSkip) {
       if (state.mode === 'multi' && !state.isHost) {
         showToast('多人模式下僅房主可強制換題', 'warn');
         return;
       }
       if (!state.roomData) return;
+      if (!isAutoSkip) {
+        roundAutoSkipCount = 0;
+        primeAudioElement();
+      }
       const curQ = state.roomData.questions[state.currentRoundIndex];
       const curLang = curQ ? getSongById(curQ.songId).l : null;
       const replacement = generateSingleReplacementQuestion(curLang);
@@ -3217,8 +3366,8 @@
       });
       state.roomData.roundRevealed = false;
       if (state.mode === 'multi') await writeRoomState(state.roomCode, state.roomData);
-      showToast('已重新抽取新題目！', 'ok');
-      startRoundExecution(state.currentRoundIndex);
+      if (!isAutoSkip) showToast('已重新抽取新題目！', 'ok');
+      startRoundExecution(state.currentRoundIndex, isAutoSkip ? 1 : 0);
     }
 
     function renderLiveLeaderboard() {
